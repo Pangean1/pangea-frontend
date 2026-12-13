@@ -20,6 +20,7 @@ import { useQuery } from '@tanstack/react-query';
 import { useCallback, useState } from 'react';
 import * as ImagePicker from 'expo-image-picker';
 import { Colors } from '../constants/colors';
+import { LanguageToggle } from '../components/LanguageToggle';
 import { fetchCampaigns, fetchDonations, fetchUser, fetchImpactUpdates, postImpactUpdate, type DonationRecord, type Campaign } from '../lib/api';
 import { formatUsdc, usdcPercent, shortenAddress, formatTimeAgo, formatMonthYear } from '../lib/format';
 import { getWalletAddress } from '../lib/blockchain';
@@ -177,7 +178,7 @@ export default function RecipientDashboard() {
             color={Colors.warning}
             size={40}
           />
-          <View>
+          <View style={{ flexShrink: 1 }}>
             <Text style={styles.headerName}>{emailLocalPart ?? 'Beneficiary'}</Text>
             <TouchableOpacity onPress={handleCopyAddress} disabled={!walletAddress}>
               <Text style={styles.headerRole}>
@@ -186,6 +187,9 @@ export default function RecipientDashboard() {
                 {walletAddress ? '  ⧉' : ''}
               </Text>
             </TouchableOpacity>
+          </View>
+          <View style={{ marginLeft: 'auto' }}>
+            <LanguageToggle />
           </View>
         </View>
 

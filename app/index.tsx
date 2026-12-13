@@ -21,11 +21,14 @@ import { sendCode, verifyCode, getOrCreateWallet } from '../lib/auth';
 import { fetchCampaigns, type Campaign } from '../lib/api';
 import { formatUsdc, usdcPercent } from '../lib/format';
 import { Colors } from '../constants/colors';
+import { useTranslation } from 'react-i18next';
+import { LanguageToggle } from '../components/LanguageToggle';
 
 type AuthStep = 'email' | 'code';
 
 export default function LoginScreen() {
   const { user, isLoading, login, logout } = useAuth();
+  const { t } = useTranslation();
 
   const [step, setStep] = useState<AuthStep>('email');
   const [email, setEmail] = useState('');
@@ -89,16 +92,20 @@ export default function LoginScreen() {
       <KeyboardAvoidingView style={{ flex: 1 }} behavior={Platform.OS === 'ios' ? 'padding' : 'height'}>
         <ScrollView contentContainerStyle={styles.scroll} keyboardShouldPersistTaps="handled">
 
+          <View style={styles.languageRow}>
+            <LanguageToggle />
+          </View>
+
           <View style={styles.logoArea}>
             <Image source={require('../assets/logo.jpg')} style={styles.logoImage} />
             <Text style={styles.brandName}>PANGEA</Text>
-            <Text style={styles.tagline}>Humanitarian Giving</Text>
+            <Text style={styles.tagline}>{t('login.tagline')}</Text>
           </View>
 
           <View style={styles.valueProps}>
-            <ValueProp text="Peer to Peer Donations" />
-            <ValueProp text="100% Reaches Beneficiaries" />
-            <ValueProp text="Every transaction verifiable on Polygon" />
+            <ValueProp text={t('login.valuePeerToPeer')} />
+            <ValueProp text={t('login.value100Percent')} />
+            <ValueProp text={t('login.valueVerifiable')} />
           </View>
 
           <View style={styles.cta}>
@@ -251,10 +258,14 @@ const styles = StyleSheet.create({
     paddingHorizontal: 24,
     paddingBottom: Platform.OS === 'android' ? 24 : 16,
   },
+  languageRow: {
+    alignItems: 'flex-end',
+    paddingTop: 12,
+  },
   logoArea: {
     alignItems: 'center',
     justifyContent: 'center',
-    paddingTop: 40,
+    paddingTop: 16,
     paddingBottom: 24,
   },
   logoImage: {
