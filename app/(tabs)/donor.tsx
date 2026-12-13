@@ -13,6 +13,7 @@ import { router, useFocusEffect } from 'expo-router';
 import { useQuery } from '@tanstack/react-query';
 import { useCallback, useState } from 'react';
 import { Colors } from '../../constants/colors';
+import { LanguageToggle } from '../../components/LanguageToggle';
 import { fetchCampaigns, fetchDonations, fetchImpactUpdates, fetchUser } from '../../lib/api';
 import { formatUsdc, formatTimeAgo, formatMonthYear, shortenAddress } from '../../lib/format';
 import { getWalletAddress } from '../../lib/blockchain';
@@ -119,7 +120,7 @@ export default function DonorDashboard() {
             color={Colors.teal}
             size={40}
           />
-          <View>
+          <View style={{ flexShrink: 1 }}>
             <Text style={styles.headerRole}>{emailLocalPart ?? 'Donor dashboard'}</Text>
             {walletAddress ? (
               <TouchableOpacity onPress={handleCopyAddress}>
@@ -130,6 +131,9 @@ export default function DonorDashboard() {
                 </Text>
               </TouchableOpacity>
             ) : null}
+          </View>
+          <View style={{ marginLeft: 'auto' }}>
+            <LanguageToggle />
           </View>
         </View>
 
