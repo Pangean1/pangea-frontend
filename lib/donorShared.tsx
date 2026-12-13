@@ -1,6 +1,8 @@
 import { View, Text, StyleSheet, TouchableOpacity, Image } from 'react-native';
 import { router } from 'expo-router';
 import { Colors } from '../constants/colors';
+import { useTranslation } from 'react-i18next';
+import { plural } from './i18n';
 import { formatUsdc, usdcPercent, shortenAddress, formatTimeAgo, formatTimeLeft } from './format';
 import type { Campaign, DonationRecord, ImpactUpdateRecord } from './api';
 
@@ -72,7 +74,14 @@ export function Avatar({ initials, color, size = 36 }: { initials: string; color
   );
 }
 
+const STATUS_KEYS: Record<DonationStatus, string> = {
+  'Delivered': 'donationStatus.delivered',
+  'In transit': 'donationStatus.inTransit',
+  'Update received': 'donationStatus.updateReceived',
+};
+
 export function DonationRow({ item }: { item: Donation }) {
+  const { t } = useTranslation();
   const statusColor =
     item.status === 'Delivered' ? Colors.success :
     item.status === 'Update received' ? Colors.warning :
@@ -84,7 +93,7 @@ export function DonationRow({ item }: { item: Donation }) {
       <View style={shared.donationInfo}>
         <Text style={shared.donationName}>{item.campaign}</Text>
         <View style={[shared.statusBadge, { backgroundColor: statusColor + '22' }]}>
-          <Text style={[shared.statusBadgeText, { color: statusColor }]}>{item.status}</Text>
+          <Text style={[shared.statusBadgeText, { color: statusColor }]}>{t(STATUS_KEYS[item.status])}</Text>
         </View>
       </View>
       <View style={shared.donationRight}>
@@ -96,6 +105,7 @@ export function DonationRow({ item }: { item: Donation }) {
 }
 
 export function ImpactUpdateCard({ item }: { item: ImpactUpdate }) {
+  const { t } = useTranslation();
   return (
     <View style={shared.impactCard}>
       <View style={shared.impactHeader}>
@@ -109,7 +119,7 @@ export function ImpactUpdateCard({ item }: { item: ImpactUpdate }) {
       )}
       {item.mediaUrl && item.mediaType === 'video' && (
         <View style={shared.photoTag}>
-          <Text style={shared.photoTagText}>🎬 Video update attached</Text>
+          <Text style={shared.photoTagText}>{t('donor.videoUpdateAttached')}</Text>
         </View>
       )}
       <View style={shared.donationRefBadge}>
@@ -120,12 +130,13 @@ export function ImpactUpdateCard({ item }: { item: ImpactUpdate }) {
 }
 
 export function CampaignRow({ item }: { item: Campaign }) {
+  const { t } = useTranslation();
   const percent = usdcPercent(item.total_raised_wei, item.goal_wei);
   const raised = formatUsdc(item.total_raised_wei);
   const goal = formatUsdc(item.goal_wei);
   const barColor = percent >= 60 ? Colors.warning : Colors.teal;
   const timeLeft = formatTimeLeft(item.deadline);
-  const donorsLabel = `${item.donor_count} donor${item.donor_count === 1 ? '' : 's'}`;
+  const donorsLabel = plural(t, 'common.donors', item.donor_count);
 
   return (
     <TouchableOpacity
@@ -136,13 +147,13 @@ export function CampaignRow({ item }: { item: Campaign }) {
       <Text style={shared.campaignTitle}>
         {item.name} <Text style={shared.campaignId}>#{item.on_chain_id}</Text>
       </Text>
-      <Text style={shared.campaignBy}>wallet: {shortenAddress(item.recipient_address)}</Text>
-      <Text style={shared.campaignBy}>Beneficiary: {item.recipient_name}</Text>
+      <Text style={shared.campaignBy}>{t('common.walletLower', { address: shortenAddress(item.recipient_address) })}</Text>
+      <Text style={shared.campaignBy}>{t('common.beneficiaryName', { name: item.recipient_name })}</Text>
       <View style={shared.progressBar}>
         <View style={[shared.progressFill, { width: `${percent}%` as any, backgroundColor: barColor }]} />
       </View>
       <Text style={shared.campaignMeta}>
-        {raised} of {goal} · {percent}%
+        {t('common.raisedOfGoal', { raised, goal })} · {percent}%
       </Text>
       <Text style={shared.campaignMeta}>
         {[timeLeft, donorsLabel].filter(Boolean).join(' · ')}

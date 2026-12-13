@@ -14,6 +14,7 @@ import { useQuery } from '@tanstack/react-query';
 import { useCallback, useState } from 'react';
 import * as ImagePicker from 'expo-image-picker';
 import { Colors } from '../constants/colors';
+import { useTranslation } from 'react-i18next';
 import {
   fetchCampaigns,
   updateCampaignApi,
@@ -27,6 +28,7 @@ import { queryClient } from '../lib/queryClient';
 import { getWalletAddress } from '../lib/blockchain';
 
 export default function AllCampaigns() {
+  const { t } = useTranslation();
   const [walletAddress, setWalletAddress] = useState<string | null>(null);
   useFocusEffect(useCallback(() => { getWalletAddress().then(setWalletAddress); }, []));
 
@@ -112,11 +114,11 @@ export default function AllCampaigns() {
 
   async function saveEdit(campaignId: string) {
     if (!(parseFloat(editGoal) > 0)) {
-      setEditError('A positive goal is required.');
+      setEditError(t('myCampaigns.goalRequired'));
       return;
     }
     if (editDeadline.trim() && isNaN(Date.parse(editDeadline.trim()))) {
-      setEditError('Deadline must be a valid date (YYYY-MM-DD), or left blank.');
+      setEditError(t('myCampaigns.deadlineInvalid'));
       return;
     }
     setEditSaving(true);
@@ -129,7 +131,7 @@ export default function AllCampaigns() {
       queryClient.invalidateQueries({ queryKey: ['campaigns'] });
       setEditingId(null);
     } catch (e: any) {
-      setEditError(e?.response?.data?.detail ?? e?.message ?? 'Could not save changes.');
+      setEditError(e?.response?.data?.detail ?? e?.message ?? t('myCampaigns.saveFailed'));
     } finally {
       setEditSaving(false);
     }
@@ -139,16 +141,16 @@ export default function AllCampaigns() {
     <SafeAreaView style={styles.screen}>
       <View style={styles.header}>
         <TouchableOpacity onPress={() => router.back()} style={styles.backBtn}>
-          <Text style={styles.backText}>← Back</Text>
+          <Text style={styles.backText}>{t('common.backArrow')}</Text>
         </TouchableOpacity>
-        <Text style={styles.title}>My campaigns</Text>
+        <Text style={styles.title}>{t('myCampaigns.title')}</Text>
       </View>
       <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={styles.scroll}>
         <View style={styles.card}>
           {isLoading && <ActivityIndicator color={Colors.teal} style={{ paddingVertical: 20 }} />}
-          {isError && <Text style={styles.errorText}>Could not load campaigns.</Text>}
+          {isError && <Text style={styles.errorText}>{t('common.couldNotLoadCampaigns')}</Text>}
           {!isLoading && !isError && campaigns.length === 0 && (
-            <Text style={styles.emptyText}>No campaigns yet.</Text>
+            <Text style={styles.emptyText}>{t('common.noCampaignsYet')}</Text>
           )}
           {campaigns.map((c, index) => {
             const percent = usdcPercent(c.total_raised_wei, c.goal_wei);
@@ -167,7 +169,7 @@ export default function AllCampaigns() {
                   <Text style={styles.campaignName}>{c.name}</Text>
                   <View style={[styles.statusBadge, { backgroundColor: c.active ? Colors.successBg : Colors.errorBg }]}>
                     <Text style={[styles.statusBadgeText, { color: c.active ? Colors.success : Colors.error }]}>
-                      {c.active ? 'Active' : 'Inactive'}
+                      {c.active ? t('common.active') : t('common.inactive')}
                     </Text>
                   </View>
                 </View>
@@ -175,11 +177,11 @@ export default function AllCampaigns() {
                 <View style={styles.progressBar}>
                   <View style={[styles.progressFill, { width: `${percent}%` as any, backgroundColor: barColor }]} />
                 </View>
-                <Text style={styles.campaignMeta}>{raised} of {goal} · {percent}% funded</Text>
+                <Text style={styles.campaignMeta}>{t('common.raisedOfGoal', { raised, goal })} · {t('common.percentFunded', { percent })}</Text>
                 {c.deadline && (
                   <Text style={[styles.campaignMeta, deadlinePassed && styles.deadlinePassed]}>
-                    Deadline: {new Date(c.deadline).toLocaleDateString()}
-                    {deadlinePassed ? ' · passed — not automatic, tap Deactivate below' : ''}
+                    {t('myCampaigns.deadline', { date: new Date(c.deadline).toLocaleDateString() })}
+                    {deadlinePassed ? t('myCampaigns.deadlinePassed') : ''}
                   </Text>
                 )}
 
@@ -187,31 +189,31 @@ export default function AllCampaigns() {
                   <View style={styles.editBlock}>
                     {editError && <Text style={styles.errorText}>{editError}</Text>}
 
-                    <Text style={styles.fieldHint}>Campaign name and description are fixed on-chain and can't be edited after creation.</Text>
+                    <Text style={styles.fieldHint}>{t('myCampaigns.nameFixedHint')}</Text>
 
-                    <Text style={styles.fieldLabel}>Goal (USDC)</Text>
+                    <Text style={styles.fieldLabel}>{t('common.goalUsdc')}</Text>
                     <TextInput
                       style={styles.input}
                       value={editGoal}
-                      onChangeText={t => setEditGoal(t.replace(/[^0-9.]/g, ''))}
+                      onChangeText={text => setEditGoal(text.replace(/[^0-9.]/g, ''))}
                       keyboardType="decimal-pad"
                       maxLength={10}
                     />
 
-                    <Text style={styles.fieldLabel}>Deadline (optional)</Text>
+                    <Text style={styles.fieldLabel}>{t('common.deadlineOptional')}</Text>
                     <TextInput
                       style={styles.input}
                       value={editDeadline}
                       onChangeText={setEditDeadline}
-                      placeholder="YYYY-MM-DD"
+                      placeholder={t('common.deadlinePlaceholder')}
                       placeholderTextColor={Colors.text.muted}
                       maxLength={10}
                     />
-                    <Text style={styles.fieldHint}>Shown on the campaign — not automatic. You still have to tap Deactivate yourself once it passes.</Text>
+                    <Text style={styles.fieldHint}>{t('common.deadlineHint')}</Text>
 
                     <View style={styles.editButtonsRow}>
                       <TouchableOpacity style={styles.cancelButton} onPress={cancelEdit} disabled={editSaving}>
-                        <Text style={styles.cancelButtonText}>Cancel</Text>
+                        <Text style={styles.cancelButtonText}>{t('common.cancel')}</Text>
                       </TouchableOpacity>
                       <TouchableOpacity
                         style={styles.saveButton}
@@ -220,14 +222,14 @@ export default function AllCampaigns() {
                       >
                         {editSaving
                           ? <ActivityIndicator color={Colors.text.inverse} size="small" />
-                          : <Text style={styles.saveButtonText}>Save</Text>}
+                          : <Text style={styles.saveButtonText}>{t('common.save')}</Text>}
                       </TouchableOpacity>
                     </View>
                   </View>
                 ) : (
                   <View style={styles.actionsRow}>
                     <TouchableOpacity style={styles.actionButton} onPress={() => startEdit(c)}>
-                      <Text style={styles.actionButtonText}>Edit</Text>
+                      <Text style={styles.actionButtonText}>{t('common.edit')}</Text>
                     </TouchableOpacity>
                     <TouchableOpacity
                       style={styles.actionButton}
@@ -237,7 +239,7 @@ export default function AllCampaigns() {
                       {isUpdatingStatus
                         ? <ActivityIndicator color={Colors.text.secondary} size="small" />
                         : <Text style={[styles.actionButtonText, !c.active && { color: Colors.success }]}>
-                            {c.active ? 'Deactivate' : 'Reactivate'}
+                            {c.active ? t('myCampaigns.deactivate') : t('myCampaigns.reactivate')}
                           </Text>}
                     </TouchableOpacity>
                   </View>
@@ -255,7 +257,7 @@ export default function AllCampaigns() {
                     ) : (
                       <View style={styles.videoPreview}>
                         <Text style={styles.videoIcon}>🎬</Text>
-                        <Text style={styles.videoLabel}>Video attached</Text>
+                        <Text style={styles.videoLabel}>{t('myCampaigns.videoAttached')}</Text>
                       </View>
                     )}
                     <TouchableOpacity
@@ -263,7 +265,7 @@ export default function AllCampaigns() {
                       style={styles.mediaRemove}
                       activeOpacity={0.7}
                     >
-                      <Text style={styles.mediaRemoveText}>✕ Remove photo / video</Text>
+                      <Text style={styles.mediaRemoveText}>{t('myCampaigns.removeMedia')}</Text>
                     </TouchableOpacity>
                   </View>
                 ) : (
@@ -272,7 +274,7 @@ export default function AllCampaigns() {
                     onPress={() => handlePickCampaignMedia(c.id)}
                     activeOpacity={0.7}
                   >
-                    <Text style={styles.mediaPickerText}>📎  Add photo / video</Text>
+                    <Text style={styles.mediaPickerText}>{t('myCampaigns.addMedia')}</Text>
                   </TouchableOpacity>
                 )}
               </View>

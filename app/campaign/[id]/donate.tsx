@@ -16,6 +16,7 @@ import { useLocalSearchParams, router } from 'expo-router';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useState } from 'react';
 import { Colors } from '../../../constants/colors';
+import { useTranslation } from 'react-i18next';
 import { fetchCampaign } from '../../../lib/api';
 import { shortenAddress } from '../../../lib/format';
 import { executeDonation, getExplorerUrl, type DonationStatus } from '../../../lib/blockchain';
@@ -24,17 +25,19 @@ type Step = 'enter' | 'confirm' | 'success';
 
 const PRESET_AMOUNTS = ['10', '25', '50', '100'];
 
+// Translation keys for each on-chain step shown while the donation is sent.
 const STATUS_LABELS: Record<DonationStatus, string> = {
-  checking:       'Checking wallet...',
-  approving:      'Approving USDC...',
-  waiting_approve:'Waiting for approval...',
-  donating:       'Sending donation...',
-  confirming:     'Confirming on-chain...',
-  syncing:        'Recording donation...',
-  done:           'Done!',
+  checking:       'donate.statusChecking',
+  approving:      'donate.statusApproving',
+  waiting_approve:'donate.statusWaitingApprove',
+  donating:       'donate.statusDonating',
+  confirming:     'donate.statusConfirming',
+  syncing:        'donate.statusSyncing',
+  done:           'donate.statusDone',
 };
 
 export default function DonateScreen() {
+  const { t } = useTranslation();
   const { id } = useLocalSearchParams<{ id: string }>();
   const queryClient = useQueryClient();
   const [step, setStep] = useState<Step>('enter');
@@ -74,15 +77,17 @@ export default function DonateScreen() {
       queryClient.invalidateQueries({ queryKey: ['donations'] });
     } catch (e: any) {
       setTxStatus(null);
-      const msg: string = e?.message ?? 'Transaction failed.';
-      if (msg.includes('insufficient') || msg.includes('balance')) {
-        setTxError('Insufficient USDC balance in your wallet.');
+      const msg: string = e?.message ?? '';
+      if (msg.includes('insufficient') || msg.includes('balance') || msg.includes('Insufficient')) {
+        setTxError(t('donate.errorInsufficient'));
       } else if (msg.includes('user rejected') || msg.includes('denied')) {
-        setTxError('Transaction cancelled.');
+        setTxError(t('donate.errorCancelled'));
       } else if (msg.includes('Timed out')) {
-        setTxError('Transaction is taking longer than expected. Check Polygonscan for your wallet address to see if it went through.');
+        setTxError(t('donate.errorTimeout'));
+      } else if (msg) {
+        setTxError(t('donate.errorFailed', { message: msg }));
       } else {
-        setTxError(`Transaction failed: ${msg}`);
+        setTxError(t('donate.errorFailedGeneric'));
       }
     }
   };
@@ -108,26 +113,26 @@ export default function DonateScreen() {
           onPress={() => { if (!isSending) setStep('enter'); }}
           activeOpacity={isSending ? 1 : 0.7}
         >
-          <Text style={[styles.backText, isSending && styles.backTextDisabled]}>← Back</Text>
+          <Text style={[styles.backText, isSending && styles.backTextDisabled]}>{t('common.backArrow')}</Text>
         </TouchableOpacity>
 
         <ScrollView contentContainerStyle={styles.scroll}>
-          <Text style={styles.pageTitle}>Confirm donation</Text>
+          <Text style={styles.pageTitle}>{t('donate.confirmTitle')}</Text>
 
           <View style={styles.summaryCard}>
-            <SummaryRow label="Campaign" value={campaign?.name ?? '…'} />
-            <SummaryRow label="Recipient" value={shortenAddress(campaign?.recipient_address ?? '')} />
+            <SummaryRow label={t('donate.summaryCampaign')} value={campaign?.name ?? '…'} />
+            <SummaryRow label={t('donate.summaryRecipient')} value={shortenAddress(campaign?.recipient_address ?? '')} />
             <View style={styles.divider} />
-            <SummaryRow label="Amount" value={`$${numericAmount.toFixed(2)} USDC`} highlight />
-            <SummaryRow label="Platform fee" value="$0.00" />
-            <SummaryRow label="Gas (POL)" value="~$0.01" />
+            <SummaryRow label={t('donate.summaryAmount')} value={`$${numericAmount.toFixed(2)} USDC`} highlight />
+            <SummaryRow label={t('donate.summaryPlatformFee')} value="$0.00" />
+            <SummaryRow label={t('donate.summaryGas')} value="~$0.01" />
             <View style={styles.divider} />
-            <SummaryRow label="Recipient receives" value={`$${numericAmount.toFixed(2)} USDC`} highlight />
+            <SummaryRow label={t('donate.summaryRecipientReceives')} value={`$${numericAmount.toFixed(2)} USDC`} highlight />
           </View>
 
           <View style={styles.transparencyNote}>
             <Text style={styles.transparencyText}>
-              This transaction will be recorded on Polygon. You can verify it publicly at any time.
+              {t('donate.transparencyNote')}
             </Text>
           </View>
 
@@ -140,7 +145,7 @@ export default function DonateScreen() {
           {isSending ? (
             <View style={styles.statusBox}>
               <ActivityIndicator size="small" color={Colors.teal} style={{ marginRight: 10 }} />
-              <Text style={styles.statusText}>{STATUS_LABELS[txStatus!]}</Text>
+              <Text style={styles.statusText}>{t(STATUS_LABELS[txStatus!])}</Text>
             </View>
           ) : null}
 
@@ -154,7 +159,7 @@ export default function DonateScreen() {
               <ActivityIndicator size="small" color={Colors.text.inverse} />
             ) : (
               <Text style={styles.confirmButtonText}>
-                Donate with Wallet
+                {t('donate.donateWithWallet')}
               </Text>
             )}
           </TouchableOpacity>
@@ -164,7 +169,7 @@ export default function DonateScreen() {
             disabled
           >
             <Text style={styles.cardButtonText}>
-              Donate with Card (disable)
+              {t('donate.donateWithCard')}
             </Text>
           </TouchableOpacity>
         </ScrollView>
@@ -176,7 +181,7 @@ export default function DonateScreen() {
   return (
     <SafeAreaView style={styles.screen}>
       <TouchableOpacity style={styles.backButton} onPress={() => router.back()} activeOpacity={0.7}>
-        <Text style={styles.backText}>← Back</Text>
+        <Text style={styles.backText}>{t('common.backArrow')}</Text>
       </TouchableOpacity>
 
       <KeyboardAvoidingView
@@ -184,7 +189,7 @@ export default function DonateScreen() {
         behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
       >
         <ScrollView contentContainerStyle={styles.scroll} keyboardShouldPersistTaps="handled">
-          <Text style={styles.pageTitle}>Donate to</Text>
+          <Text style={styles.pageTitle}>{t('donate.donateTo')}</Text>
           <Text style={styles.campaignName}>{campaign?.name ?? '…'}</Text>
 
           {campaign?.media_url && (
@@ -194,15 +199,15 @@ export default function DonateScreen() {
               ) : (
                 <View style={styles.videoPreview}>
                   <Text style={styles.videoIcon}>🎬</Text>
-                  <Text style={styles.videoLabel}>Video from beneficiary</Text>
+                  <Text style={styles.videoLabel}>{t('common.videoFromBeneficiary')}</Text>
                 </View>
               )}
-              <Text style={styles.mediaCaption}>Shared by the beneficiary</Text>
+              <Text style={styles.mediaCaption}>{t('common.sharedByBeneficiary')}</Text>
             </View>
           )}
 
           <View style={styles.amountCard}>
-            <Text style={styles.amountLabel}>Amount in USDC</Text>
+            <Text style={styles.amountLabel}>{t('donate.amountInUsdc')}</Text>
             <View style={styles.amountInputRow}>
               <Text style={styles.dollarSign}>$</Text>
               <TextInput
@@ -233,7 +238,7 @@ export default function DonateScreen() {
           </View>
 
           <View style={styles.zeroFeeNote}>
-            <Text style={styles.zeroFeeText}>● 0% platform fee — 100% reaches the recipient</Text>
+            <Text style={styles.zeroFeeText}>{t('donate.zeroFee')}</Text>
           </View>
 
           <TouchableOpacity
@@ -242,7 +247,7 @@ export default function DonateScreen() {
             activeOpacity={isValidAmount ? 0.85 : 1}
           >
             <Text style={styles.nextButtonText}>
-              {isValidAmount ? `Review donation — $${numericAmount.toFixed(2)}` : 'Enter an amount'}
+              {isValidAmount ? t('donate.reviewDonation', { amount: numericAmount.toFixed(2) }) : t('donate.enterAmount')}
             </Text>
           </TouchableOpacity>
         </ScrollView>
@@ -271,17 +276,18 @@ function SuccessScreen({
   txHash: string;
   onDone: () => void;
 }) {
+  const { t } = useTranslation();
   return (
     <SafeAreaView style={styles.screen}>
       <ScrollView contentContainerStyle={styles.successContainer}>
         <View style={styles.successIcon}>
           <Text style={styles.successIconText}>✓</Text>
         </View>
-        <Text style={styles.successTitle}>Donation sent!</Text>
+        <Text style={styles.successTitle}>{t('donate.successTitle')}</Text>
         <Text style={styles.successAmount}>${parseFloat(amount).toFixed(2)}</Text>
         <Text style={styles.successCampaign}>{campaignName}</Text>
         <Text style={styles.successNote}>
-          Your donation is confirmed on-chain. 100% reached the recipient.
+          {t('donate.successNote')}
         </Text>
 
         {txHash ? (
@@ -290,12 +296,12 @@ function SuccessScreen({
             onPress={() => Linking.openURL(getExplorerUrl(txHash))}
             activeOpacity={0.8}
           >
-            <Text style={styles.explorerButtonText}>View on Polygonscan</Text>
+            <Text style={styles.explorerButtonText}>{t('donate.viewOnPolygonscan')}</Text>
           </TouchableOpacity>
         ) : null}
 
         <TouchableOpacity style={styles.doneButton} onPress={onDone} activeOpacity={0.85}>
-          <Text style={styles.doneButtonText}>Back to dashboard</Text>
+          <Text style={styles.doneButtonText}>{t('donate.backToDashboard')}</Text>
         </TouchableOpacity>
       </ScrollView>
     </SafeAreaView>

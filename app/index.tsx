@@ -44,7 +44,7 @@ export default function LoginScreen() {
   const handleSendCode = async () => {
     const trimmed = email.trim().toLowerCase();
     if (!trimmed.includes('@') || !trimmed.includes('.')) {
-      setError('Enter a valid email address');
+      setError(t('login.invalidEmail'));
       return;
     }
     setSubmitting(true);
@@ -53,7 +53,7 @@ export default function LoginScreen() {
       await sendCode(trimmed);
       setStep('code');
     } catch (e: any) {
-      setError(e.message ?? 'Could not send code. Try again.');
+      setError(e.message ?? t('login.sendCodeFailed'));
     } finally {
       setSubmitting(false);
     }
@@ -61,7 +61,7 @@ export default function LoginScreen() {
 
   const handleVerifyCode = async () => {
     if (code.length !== 6) {
-      setError('Enter the 6-digit code from your email');
+      setError(t('login.enterCode'));
       return;
     }
     setSubmitting(true);
@@ -72,7 +72,7 @@ export default function LoginScreen() {
       const { token } = await verifyCode(trimmedEmail, code, address);
       await login(token);
     } catch (e: any) {
-      setError(e.message ?? 'Incorrect code. Try again.');
+      setError(e.message ?? t('login.incorrectCode'));
     } finally {
       setSubmitting(false);
     }
@@ -111,36 +111,36 @@ export default function LoginScreen() {
           <View style={styles.cta}>
             {user ? (
               <>
-                <Text style={styles.signedInAs}>Signed in as {user.email}</Text>
+                <Text style={styles.signedInAs}>{t('login.signedInAs', { email: user.email })}</Text>
                 <View style={styles.buttonRow}>
                   <TouchableOpacity
                     style={styles.roleButton}
                     onPress={() => router.replace('/donor')}
                     activeOpacity={0.8}
                   >
-                    <Text style={styles.roleButtonText}>Donor</Text>
+                    <Text style={styles.roleButtonText}>{t('login.donor')}</Text>
                   </TouchableOpacity>
                   <TouchableOpacity
                     style={styles.roleButton}
                     onPress={() => router.replace('/recipient')}
                     activeOpacity={0.8}
                   >
-                    <Text style={styles.roleButtonText}>Beneficiary</Text>
+                    <Text style={styles.roleButtonText}>{t('login.beneficiary')}</Text>
                   </TouchableOpacity>
                 </View>
                 <TouchableOpacity onPress={logout} activeOpacity={0.7}>
-                  <Text style={styles.logoutLink}>Sign out</Text>
+                  <Text style={styles.logoutLink}>{t('login.signOut')}</Text>
                 </TouchableOpacity>
               </>
             ) : step === 'email' ? (
               <>
-                <Text style={styles.authLabel}>Sign in to continue</Text>
+                <Text style={styles.authLabel}>{t('login.signInToContinue')}</Text>
                 <TextInput
                   style={styles.input}
-                  placeholder="Your email address"
+                  placeholder={t('login.emailPlaceholder')}
                   placeholderTextColor={Colors.text.muted}
                   value={email}
-                  onChangeText={t => { setEmail(t); setError(''); }}
+                  onChangeText={text => { setEmail(text); setError(''); }}
                   keyboardType="email-address"
                   autoCapitalize="none"
                   autoCorrect={false}
@@ -156,19 +156,19 @@ export default function LoginScreen() {
                 >
                   {submitting
                     ? <ActivityIndicator size="small" color={Colors.text.inverse} />
-                    : <Text style={styles.primaryButtonText}>Continue</Text>}
+                    : <Text style={styles.primaryButtonText}>{t('login.continue')}</Text>}
                 </TouchableOpacity>
               </>
             ) : (
               <>
-                <Text style={styles.authLabel}>Check your email</Text>
-                <Text style={styles.authSubLabel}>We sent a 6-digit code to {email}</Text>
+                <Text style={styles.authLabel}>{t('login.checkEmail')}</Text>
+                <Text style={styles.authSubLabel}>{t('login.codeSent', { email })}</Text>
                 <TextInput
                   style={[styles.input, styles.codeInput]}
                   placeholder="000000"
                   placeholderTextColor={Colors.text.muted}
                   value={code}
-                  onChangeText={t => { setCode(t.replace(/\D/g, '')); setError(''); }}
+                  onChangeText={text => { setCode(text.replace(/\D/g, '')); setError(''); }}
                   keyboardType="number-pad"
                   maxLength={6}
                   autoFocus
@@ -184,26 +184,26 @@ export default function LoginScreen() {
                 >
                   {submitting
                     ? <ActivityIndicator size="small" color={Colors.text.inverse} />
-                    : <Text style={styles.primaryButtonText}>Verify code</Text>}
+                    : <Text style={styles.primaryButtonText}>{t('login.verifyCode')}</Text>}
                 </TouchableOpacity>
                 <TouchableOpacity
                   onPress={() => { setStep('email'); setCode(''); setError(''); }}
                   activeOpacity={0.7}
                 >
-                  <Text style={styles.backLink}>← Use a different email</Text>
+                  <Text style={styles.backLink}>{t('login.useDifferentEmail')}</Text>
                 </TouchableOpacity>
               </>
             )}
 
             <Text style={styles.termsText}>
-              By continuing you agree to our{' '}
-              <Text style={styles.termsLink}>Terms</Text>
+              {t('login.termsPrefix')}{' '}
+              <Text style={styles.termsLink}>{t('login.terms')}</Text>
             </Text>
             <Text style={styles.versionText}>v{Constants.expoConfig?.version}</Text>
           </View>
 
           <View style={styles.activeCampaigns}>
-            <Text style={styles.activeCampaignsTitle}>Active Campaigns</Text>
+            <Text style={styles.activeCampaignsTitle}>{t('login.activeCampaigns')}</Text>
             {activeCampaigns?.map(c => (
               <ActiveCampaignRow key={c.id} campaign={c} />
             ))}
@@ -225,6 +225,7 @@ function ValueProp({ text }: { text: string }) {
 }
 
 function ActiveCampaignRow({ campaign }: { campaign: Campaign }) {
+  const { t } = useTranslation();
   const percent = usdcPercent(campaign.total_raised_wei, campaign.goal_wei);
   const raised = formatUsdc(campaign.total_raised_wei);
   const goal = formatUsdc(campaign.goal_wei);
@@ -237,7 +238,7 @@ function ActiveCampaignRow({ campaign }: { campaign: Campaign }) {
       <View style={styles.campaignProgressBar}>
         <View style={[styles.campaignProgressFill, { width: `${percent}%` as any }]} />
       </View>
-      <Text style={styles.campaignMeta}>{raised} of {goal} · {percent}%</Text>
+      <Text style={styles.campaignMeta}>{t('common.raisedOfGoal', { raised, goal })} · {percent}%</Text>
     </View>
   );
 }

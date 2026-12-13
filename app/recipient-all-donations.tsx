@@ -4,11 +4,13 @@ import { router, useFocusEffect } from 'expo-router';
 import { useQuery } from '@tanstack/react-query';
 import { useCallback, useState } from 'react';
 import { Colors } from '../constants/colors';
+import { useTranslation } from 'react-i18next';
 import { fetchCampaigns, fetchDonations } from '../lib/api';
 import { getWalletAddress } from '../lib/blockchain';
 import { DonationRow, donationRecordToIncomingRow } from './recipient';
 
 export default function AllDonations() {
+  const { t } = useTranslation();
   const [walletAddress, setWalletAddress] = useState<string | null>(null);
   useFocusEffect(useCallback(() => { getWalletAddress().then(setWalletAddress); }, []));
 
@@ -24,7 +26,7 @@ export default function AllDonations() {
   });
   const incomingDonations = (donationsData?.items ?? []).map(d => {
     const campaignName = campaigns?.find(c => c.on_chain_id === d.on_chain_campaign_id)?.name
-      ?? 'Unknown campaign';
+      ?? t('common.unknownCampaign');
     return donationRecordToIncomingRow(d, campaignName);
   });
 
@@ -32,9 +34,9 @@ export default function AllDonations() {
     <SafeAreaView style={styles.screen}>
       <View style={styles.header}>
         <TouchableOpacity onPress={() => router.back()} style={styles.backBtn}>
-          <Text style={styles.backText}>← Back</Text>
+          <Text style={styles.backText}>{t('common.backArrow')}</Text>
         </TouchableOpacity>
-        <Text style={styles.title}>Incoming donations</Text>
+        <Text style={styles.title}>{t('lists.incomingDonations')}</Text>
       </View>
       <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={styles.scroll}>
         <View style={styles.card}>
@@ -42,13 +44,13 @@ export default function AllDonations() {
             <ActivityIndicator color={Colors.teal} style={{ paddingVertical: 24 }} />
           )}
           {!isLoading && incomingDonations.length === 0 && (
-            <Text style={styles.emptyText}>No donations yet.</Text>
+            <Text style={styles.emptyText}>{t('common.noDonationsYet')}</Text>
           )}
           {incomingDonations.map(d => (
             <DonationRow key={d.id} item={d} />
           ))}
           <TouchableOpacity style={styles.cashOutButton} disabled>
-            <Text style={styles.cashOutButtonText}>Cash Out (disable)</Text>
+            <Text style={styles.cashOutButtonText}>{t('recipient.cashOut')}</Text>
           </TouchableOpacity>
         </View>
       </ScrollView>

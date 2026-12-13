@@ -15,10 +15,12 @@ import { router } from 'expo-router';
 import * as ImagePicker from 'expo-image-picker';
 import { useState } from 'react';
 import { Colors } from '../constants/colors';
+import { useTranslation } from 'react-i18next';
 import { createCampaign } from '../lib/api';
 import { queryClient } from '../lib/queryClient';
 
 export default function CreateCampaign() {
+  const { t } = useTranslation();
   // ── New campaign form ─────────────────────────────────────────────────────
   const [name, setName] = useState('');
   const [description, setDescription] = useState('');
@@ -73,7 +75,7 @@ export default function CreateCampaign() {
       queryClient.invalidateQueries({ queryKey: ['campaigns'] });
       setSuccessBanner(true);
     } catch (e: any) {
-      setSubmitError(e?.response?.data?.detail ?? e?.message ?? 'Something went wrong');
+      setSubmitError(e?.response?.data?.detail ?? e?.message ?? t('common.somethingWentWrong'));
     } finally {
       setSubmitting(false);
     }
@@ -83,9 +85,9 @@ export default function CreateCampaign() {
     <SafeAreaView style={styles.screen}>
       <View style={styles.header}>
         <TouchableOpacity onPress={() => router.back()} style={styles.backBtn}>
-          <Text style={styles.backText}>← Back</Text>
+          <Text style={styles.backText}>{t('common.backArrow')}</Text>
         </TouchableOpacity>
-        <Text style={styles.title}>New Campaign</Text>
+        <Text style={styles.title}>{t('createCampaign.title')}</Text>
       </View>
 
       <KeyboardAvoidingView style={{ flex: 1 }} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
@@ -94,7 +96,7 @@ export default function CreateCampaign() {
           {/* ── Success banner ────────────────────────────────────────────── */}
           {successBanner && (
             <View style={styles.successBanner}>
-              <Text style={styles.successBannerText}>✓  Campaign created successfully</Text>
+              <Text style={styles.successBannerText}>{t('createCampaign.successBanner')}</Text>
               <TouchableOpacity
                 onPress={() => setSuccessBanner(false)}
                 hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
@@ -113,26 +115,26 @@ export default function CreateCampaign() {
 
           {/* ── Create form ───────────────────────────────────────────────── */}
           <View style={styles.card}>
-            <Text style={styles.sectionTitle}>New campaign</Text>
+            <Text style={styles.sectionTitle}>{t('createCampaign.sectionTitle')}</Text>
 
             {/* Campaign name */}
-            <Text style={styles.fieldLabel}>Campaign name</Text>
+            <Text style={styles.fieldLabel}>{t('createCampaign.nameLabel')}</Text>
             <TextInput
               style={styles.input}
               value={name}
               onChangeText={setName}
-              placeholder="e.g. Emergency Food Relief — Sudan"
+              placeholder={t('createCampaign.namePlaceholder')}
               placeholderTextColor={Colors.text.muted}
               maxLength={80}
             />
 
             {/* Description */}
-            <Text style={styles.fieldLabel}>Description</Text>
+            <Text style={styles.fieldLabel}>{t('createCampaign.descriptionLabel')}</Text>
             <TextInput
               style={[styles.input, styles.inputMultiline]}
               value={description}
               onChangeText={setDescription}
-              placeholder="Describe the purpose of this campaign and how funds will be used..."
+              placeholder={t('createCampaign.descriptionPlaceholder')}
               placeholderTextColor={Colors.text.muted}
               multiline
               numberOfLines={4}
@@ -142,34 +144,34 @@ export default function CreateCampaign() {
             <Text style={styles.charCount}>{description.length}/400</Text>
 
             {/* Goal */}
-            <Text style={styles.fieldLabel}>Goal (USDC)</Text>
+            <Text style={styles.fieldLabel}>{t('common.goalUsdc')}</Text>
             <TextInput
               style={styles.input}
               value={goal}
               onChangeText={text => setGoal(text.replace(/[^0-9.]/g, ''))}
-              placeholder="e.g. 5000"
+              placeholder={t('createCampaign.goalPlaceholder')}
               placeholderTextColor={Colors.text.muted}
               keyboardType="decimal-pad"
               maxLength={10}
             />
 
             {/* Deadline — optional, display-only */}
-            <Text style={styles.fieldLabel}>Deadline (optional)</Text>
+            <Text style={styles.fieldLabel}>{t('common.deadlineOptional')}</Text>
             <TextInput
               style={styles.input}
               value={deadline}
               onChangeText={setDeadline}
-              placeholder="YYYY-MM-DD"
+              placeholder={t('common.deadlinePlaceholder')}
               placeholderTextColor={Colors.text.muted}
               maxLength={10}
             />
-            <Text style={styles.fieldHint}>Shown on the campaign — not automatic. You still have to tap Deactivate yourself once it passes.</Text>
+            <Text style={styles.fieldHint}>{t('common.deadlineHint')}</Text>
             {!deadlineValid && (
-              <Text style={styles.fieldError}>Enter a valid date as YYYY-MM-DD, or leave blank.</Text>
+              <Text style={styles.fieldError}>{t('createCampaign.invalidDeadline')}</Text>
             )}
 
             {/* Photo / video — required */}
-            <Text style={styles.fieldLabel}>Photo / video</Text>
+            <Text style={styles.fieldLabel}>{t('common.photoVideo')}</Text>
             {formMediaUri ? (
               <View style={styles.mediaPreview}>
                 {formMediaType === 'image' ? (
@@ -177,7 +179,7 @@ export default function CreateCampaign() {
                 ) : (
                   <View style={styles.videoPreview}>
                     <Text style={styles.videoIcon}>🎬</Text>
-                    <Text style={styles.videoLabel}>Video selected</Text>
+                    <Text style={styles.videoLabel}>{t('common.videoSelected')}</Text>
                   </View>
                 )}
                 <TouchableOpacity
@@ -185,7 +187,7 @@ export default function CreateCampaign() {
                   style={styles.mediaRemove}
                   activeOpacity={0.7}
                 >
-                  <Text style={styles.mediaRemoveText}>✕ Remove</Text>
+                  <Text style={styles.mediaRemoveText}>{t('common.remove')}</Text>
                 </TouchableOpacity>
               </View>
             ) : (
@@ -194,7 +196,7 @@ export default function CreateCampaign() {
                 onPress={handlePickFormMedia}
                 activeOpacity={0.7}
               >
-                <Text style={styles.mediaPickerText}>📎  Upload photo / video</Text>
+                <Text style={styles.mediaPickerText}>{t('common.uploadPhotoVideo')}</Text>
               </TouchableOpacity>
             )}
 
@@ -207,7 +209,7 @@ export default function CreateCampaign() {
               {submitting
                 ? <ActivityIndicator color={Colors.text.inverse} />
                 : <Text style={[styles.createButtonText, !canCreate && styles.createButtonTextDisabled]}>
-                    Submit Campaign
+                    {t('createCampaign.submit')}
                   </Text>
               }
             </TouchableOpacity>
@@ -219,7 +221,7 @@ export default function CreateCampaign() {
             onPress={() => router.push('/recipient-all-campaigns')}
             activeOpacity={0.7}
           >
-            <Text style={styles.manageLinkText}>Manage my existing campaigns →</Text>
+            <Text style={styles.manageLinkText}>{t('createCampaign.manageLink')}</Text>
           </TouchableOpacity>
 
         </ScrollView>

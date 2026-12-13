@@ -3,10 +3,12 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { router } from 'expo-router';
 import { useQuery } from '@tanstack/react-query';
 import { Colors } from '../../constants/colors';
+import { useTranslation } from 'react-i18next';
 import { fetchCampaigns } from '../../lib/api';
 import { CampaignRow } from '../../lib/donorShared';
 
 export default function AllCampaigns() {
+  const { t } = useTranslation();
   const { data: campaigns, isLoading, isError } = useQuery({
     queryKey: ['campaigns'],
     queryFn: () => fetchCampaigns(),
@@ -16,9 +18,9 @@ export default function AllCampaigns() {
     <SafeAreaView style={styles.screen}>
       <View style={styles.header}>
         <TouchableOpacity onPress={() => router.back()} style={styles.backBtn}>
-          <Text style={styles.backText}>← Back</Text>
+          <Text style={styles.backText}>{t('common.backArrow')}</Text>
         </TouchableOpacity>
-        <Text style={styles.title}>Discover campaigns</Text>
+        <Text style={styles.title}>{t('lists.discoverCampaigns')}</Text>
       </View>
       <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={styles.scroll}>
         <View style={styles.card}>
@@ -26,7 +28,7 @@ export default function AllCampaigns() {
             <ActivityIndicator color={Colors.teal} style={{ paddingVertical: 24 }} />
           )}
           {isError && (
-            <Text style={styles.errorText}>Could not load campaigns. Check connection.</Text>
+            <Text style={styles.errorText}>{t('common.couldNotLoadCampaignsCheck')}</Text>
           )}
           {campaigns?.map(c => (
             <CampaignRow key={c.id} item={c} />
