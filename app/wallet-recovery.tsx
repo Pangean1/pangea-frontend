@@ -13,6 +13,7 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { router, useFocusEffect } from 'expo-router';
 import { Colors } from '../constants/colors';
 import { useTranslation } from 'react-i18next';
+import { translateError } from '../lib/errors';
 import { useAuth } from '../context/AuthContext';
 import { getWalletPrivateKey, restoreWalletKey } from '../lib/auth';
 import { getWalletAddress } from '../lib/blockchain';
@@ -80,7 +81,7 @@ export default function WalletRecovery() {
           getWalletAddress().then(setDeviceAddress);
           Alert.alert(t('walletRecovery.restoredTitle'), t('walletRecovery.restoredBody', { address }));
         }).catch(err => {
-          Alert.alert(t('walletRecovery.restoreFailedTitle'), err instanceof Error ? err.message : String(err));
+          Alert.alert(t('walletRecovery.restoreFailedTitle'), translateError(err instanceof Error ? err.message : String(err), 'common.somethingWentWrong'));
         });
 
       if (registeredAddress && derivedAddress.toLowerCase() !== registeredAddress.toLowerCase()) {

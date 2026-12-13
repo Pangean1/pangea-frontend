@@ -22,6 +22,7 @@ import { fetchCampaigns, type Campaign } from '../lib/api';
 import { formatUsdc, usdcPercent } from '../lib/format';
 import { Colors } from '../constants/colors';
 import { useTranslation } from 'react-i18next';
+import { errorText, type ScreenError } from '../lib/errors';
 import { LanguageToggle } from '../components/LanguageToggle';
 
 type AuthStep = 'email' | 'code';
@@ -34,7 +35,7 @@ export default function LoginScreen() {
   const [email, setEmail] = useState('');
   const [code, setCode] = useState('');
   const [submitting, setSubmitting] = useState(false);
-  const [error, setError] = useState('');
+  const [error, setError] = useState<ScreenError | null>(null);
 
   const { data: activeCampaigns } = useQuery({
     queryKey: ['campaigns', 'entry-screen-preview'],
@@ -44,16 +45,16 @@ export default function LoginScreen() {
   const handleSendCode = async () => {
     const trimmed = email.trim().toLowerCase();
     if (!trimmed.includes('@') || !trimmed.includes('.')) {
-      setError(t('login.invalidEmail'));
+      setError({ key: 'login.invalidEmail' });
       return;
     }
     setSubmitting(true);
-    setError('');
+    setError(null);
     try {
       await sendCode(trimmed);
       setStep('code');
     } catch (e: any) {
-      setError(e.message ?? t('login.sendCodeFailed'));
+      setError({ raw: e?.message, key: 'login.sendCodeFailed' });
     } finally {
       setSubmitting(false);
     }
@@ -61,18 +62,18 @@ export default function LoginScreen() {
 
   const handleVerifyCode = async () => {
     if (code.length !== 6) {
-      setError(t('login.enterCode'));
+      setError({ key: 'login.enterCode' });
       return;
     }
     setSubmitting(true);
-    setError('');
+    setError(null);
     try {
       const trimmedEmail = email.trim().toLowerCase();
       const { address } = await getOrCreateWallet(trimmedEmail);
       const { token } = await verifyCode(trimmedEmail, code, address);
       await login(token);
     } catch (e: any) {
-      setError(e.message ?? t('login.incorrectCode'));
+      setError({ raw: e?.message, key: 'login.incorrectCode' });
     } finally {
       setSubmitting(false);
     }
@@ -140,14 +141,14 @@ export default function LoginScreen() {
                   placeholder={t('login.emailPlaceholder')}
                   placeholderTextColor={Colors.text.muted}
                   value={email}
-                  onChangeText={text => { setEmail(text); setError(''); }}
+                  onChangeText={text => { setEmail(text); setError(null); }}
                   keyboardType="email-address"
                   autoCapitalize="none"
                   autoCorrect={false}
                   returnKeyType="done"
                   onSubmitEditing={handleSendCode}
                 />
-                {error ? <Text style={styles.errorText}>{error}</Text> : null}
+                {error ? <Text style={styles.errorText}>{errorText(error)}</Text> : null}
                 <TouchableOpacity
                   style={[styles.primaryButton, submitting && styles.primaryButtonDisabled]}
                   onPress={handleSendCode}
@@ -168,14 +169,14 @@ export default function LoginScreen() {
                   placeholder="000000"
                   placeholderTextColor={Colors.text.muted}
                   value={code}
-                  onChangeText={text => { setCode(text.replace(/\D/g, '')); setError(''); }}
+                  onChangeText={text => { setCode(text.replace(/\D/g, '')); setError(null); }}
                   keyboardType="number-pad"
                   maxLength={6}
                   autoFocus
                   returnKeyType="done"
                   onSubmitEditing={handleVerifyCode}
                 />
-                {error ? <Text style={styles.errorText}>{error}</Text> : null}
+                {error ? <Text style={styles.errorText}>{errorText(error)}</Text> : null}
                 <TouchableOpacity
                   style={[styles.primaryButton, submitting && styles.primaryButtonDisabled]}
                   onPress={handleVerifyCode}
@@ -187,7 +188,7 @@ export default function LoginScreen() {
                     : <Text style={styles.primaryButtonText}>{t('login.verifyCode')}</Text>}
                 </TouchableOpacity>
                 <TouchableOpacity
-                  onPress={() => { setStep('email'); setCode(''); setError(''); }}
+                  onPress={() => { setStep('email'); setCode(''); setError(null); }}
                   activeOpacity={0.7}
                 >
                   <Text style={styles.backLink}>{t('login.useDifferentEmail')}</Text>

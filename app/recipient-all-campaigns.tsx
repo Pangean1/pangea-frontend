@@ -15,6 +15,7 @@ import { useCallback, useState } from 'react';
 import * as ImagePicker from 'expo-image-picker';
 import { Colors } from '../constants/colors';
 import { useTranslation } from 'react-i18next';
+import { errorText, type ScreenError } from '../lib/errors';
 import {
   fetchCampaigns,
   updateCampaignApi,
@@ -23,7 +24,7 @@ import {
   removeCampaignMediaApi,
   type Campaign,
 } from '../lib/api';
-import { formatUsdc, usdcPercent } from '../lib/format';
+import { formatUsdc, usdcPercent, formatDate } from '../lib/format';
 import { queryClient } from '../lib/queryClient';
 import { getWalletAddress } from '../lib/blockchain';
 
@@ -98,7 +99,7 @@ export default function AllCampaigns() {
   const [editGoal, setEditGoal] = useState('');
   const [editDeadline, setEditDeadline] = useState('');
   const [editSaving, setEditSaving] = useState(false);
-  const [editError, setEditError] = useState<string | null>(null);
+  const [editError, setEditError] = useState<ScreenError | null>(null);
 
   function startEdit(c: Campaign) {
     setEditingId(c.id);
@@ -114,11 +115,11 @@ export default function AllCampaigns() {
 
   async function saveEdit(campaignId: string) {
     if (!(parseFloat(editGoal) > 0)) {
-      setEditError(t('myCampaigns.goalRequired'));
+      setEditError({ key: 'myCampaigns.goalRequired' });
       return;
     }
     if (editDeadline.trim() && isNaN(Date.parse(editDeadline.trim()))) {
-      setEditError(t('myCampaigns.deadlineInvalid'));
+      setEditError({ key: 'myCampaigns.deadlineInvalid' });
       return;
     }
     setEditSaving(true);
@@ -131,7 +132,7 @@ export default function AllCampaigns() {
       queryClient.invalidateQueries({ queryKey: ['campaigns'] });
       setEditingId(null);
     } catch (e: any) {
-      setEditError(e?.response?.data?.detail ?? e?.message ?? t('myCampaigns.saveFailed'));
+      setEditError({ raw: e?.response?.data?.detail ?? e?.message, key: 'myCampaigns.saveFailed' });
     } finally {
       setEditSaving(false);
     }
@@ -180,14 +181,14 @@ export default function AllCampaigns() {
                 <Text style={styles.campaignMeta}>{t('common.raisedOfGoal', { raised, goal })} · {t('common.percentFunded', { percent })}</Text>
                 {c.deadline && (
                   <Text style={[styles.campaignMeta, deadlinePassed && styles.deadlinePassed]}>
-                    {t('myCampaigns.deadline', { date: new Date(c.deadline).toLocaleDateString() })}
+                    {t('myCampaigns.deadline', { date: formatDate(c.deadline) })}
                     {deadlinePassed ? t('myCampaigns.deadlinePassed') : ''}
                   </Text>
                 )}
 
                 {isEditing ? (
                   <View style={styles.editBlock}>
-                    {editError && <Text style={styles.errorText}>{editError}</Text>}
+                    {editError && <Text style={styles.errorText}>{errorText(editError)}</Text>}
 
                     <Text style={styles.fieldHint}>{t('myCampaigns.nameFixedHint')}</Text>
 
