@@ -12,11 +12,13 @@ import * as Clipboard from 'expo-clipboard';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { router, useFocusEffect } from 'expo-router';
 import { Colors } from '../constants/colors';
+import { useTranslation } from 'react-i18next';
 import { useAuth } from '../context/AuthContext';
 import { getWalletPrivateKey, restoreWalletKey } from '../lib/auth';
 import { getWalletAddress } from '../lib/blockchain';
 
 export default function WalletRecovery() {
+  const { t } = useTranslation();
   const { user } = useAuth();
   const [deviceAddress, setDeviceAddress] = useState<string | null>(null);
   const [revealedKey, setRevealedKey] = useState<string | null>(null);
@@ -31,12 +33,12 @@ export default function WalletRecovery() {
 
   async function handleReveal() {
     Alert.alert(
-      'Show private key?',
-      'This key controls your wallet. It stays on this screen only — never share it with anyone, and only paste it into the PANGEA app on a device you own.',
+      t('walletRecovery.revealAlertTitle'),
+      t('walletRecovery.revealAlertBody'),
       [
-        { text: 'Cancel', style: 'cancel' },
+        { text: t('common.cancel'), style: 'cancel' },
         {
-          text: 'Show it',
+          text: t('walletRecovery.showIt'),
           onPress: async () => {
             const key = await getWalletPrivateKey();
             setRevealedKey(key);
@@ -49,7 +51,7 @@ export default function WalletRecovery() {
   async function handleCopyRevealed() {
     if (!revealedKey) return;
     await Clipboard.setStringAsync(revealedKey);
-    Alert.alert('Copied', 'Private key copied. Paste it only into the PANGEA app on the other device.');
+    Alert.alert(t('walletRecovery.copiedTitle'), t('walletRecovery.copiedBody'));
   }
 
   async function handleRestore() {
@@ -67,7 +69,7 @@ export default function WalletRecovery() {
         const result = await getSmartAccountClient(text.trim());
         derivedAddress = result.address;
       } catch {
-        Alert.alert('Invalid key', 'That doesn\'t look like a valid private key.');
+        Alert.alert(t('walletRecovery.invalidKeyTitle'), t('walletRecovery.invalidKeyBody'));
         return;
       }
 
@@ -76,18 +78,18 @@ export default function WalletRecovery() {
           setImportText('');
           setRevealedKey(null);
           getWalletAddress().then(setDeviceAddress);
-          Alert.alert('Wallet restored', `This device now uses the wallet at ${address}.`);
+          Alert.alert(t('walletRecovery.restoredTitle'), t('walletRecovery.restoredBody', { address }));
         }).catch(err => {
-          Alert.alert('Could not restore', err instanceof Error ? err.message : String(err));
+          Alert.alert(t('walletRecovery.restoreFailedTitle'), err instanceof Error ? err.message : String(err));
         });
 
       if (registeredAddress && derivedAddress.toLowerCase() !== registeredAddress.toLowerCase()) {
         Alert.alert(
-          'Address mismatch',
-          `This key controls ${derivedAddress}, but your account's registered wallet is ${registeredAddress}. Restoring it anyway will make this device sign as a different wallet than your account history. Continue?`,
+          t('walletRecovery.mismatchTitle'),
+          t('walletRecovery.mismatchBody', { derived: derivedAddress, registered: registeredAddress }),
           [
-            { text: 'Cancel', style: 'cancel' },
-            { text: 'Restore anyway', style: 'destructive', onPress: proceed },
+            { text: t('common.cancel'), style: 'cancel' },
+            { text: t('walletRecovery.restoreAnyway'), style: 'destructive', onPress: proceed },
           ]
         );
       } else {
@@ -101,48 +103,48 @@ export default function WalletRecovery() {
   return (
     <SafeAreaView style={styles.screen}>
       <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={styles.scroll}>
-        <Text style={styles.title}>Wallet recovery</Text>
+        <Text style={styles.title}>{t('walletRecovery.title')}</Text>
         <Text style={styles.subtitle}>
-          Advanced — only use this if this device is showing the wrong wallet address for your account.
+          {t('walletRecovery.subtitle')}
         </Text>
 
         <View style={styles.card}>
-          <Text style={styles.label}>Account</Text>
+          <Text style={styles.label}>{t('walletRecovery.account')}</Text>
           <Text style={styles.value}>{user?.email ?? '—'}</Text>
-          <Text style={styles.label}>Registered wallet</Text>
+          <Text style={styles.label}>{t('walletRecovery.registeredWallet')}</Text>
           <Text style={styles.value}>{registeredAddress ?? '—'}</Text>
-          <Text style={styles.label}>This device's active wallet</Text>
+          <Text style={styles.label}>{t('walletRecovery.deviceWallet')}</Text>
           <Text style={styles.value}>{deviceAddress ?? '—'}</Text>
           {registeredAddress && deviceAddress && (
             <Text style={[styles.status, matches ? styles.statusOk : styles.statusBad]}>
-              {matches ? '✓ This device has the correct key.' : '⚠ This device does not have your real wallet key.'}
+              {matches ? t('walletRecovery.statusOk') : t('walletRecovery.statusBad')}
             </Text>
           )}
         </View>
 
         <View style={styles.card}>
-          <Text style={styles.sectionTitle}>Reveal this device's key</Text>
+          <Text style={styles.sectionTitle}>{t('walletRecovery.revealTitle')}</Text>
           <Text style={styles.hint}>
-            Do this on the device that already has your correct wallet (e.g. Expo Go), so you can copy it into the app on another device.
+            {t('walletRecovery.revealHint')}
           </Text>
           {revealedKey ? (
             <>
               <Text selectable style={styles.keyText}>{revealedKey}</Text>
               <TouchableOpacity style={styles.button} onPress={handleCopyRevealed} activeOpacity={0.85}>
-                <Text style={styles.buttonText}>Copy key</Text>
+                <Text style={styles.buttonText}>{t('walletRecovery.copyKey')}</Text>
               </TouchableOpacity>
             </>
           ) : (
             <TouchableOpacity style={styles.button} onPress={handleReveal} activeOpacity={0.85}>
-              <Text style={styles.buttonText}>Show private key</Text>
+              <Text style={styles.buttonText}>{t('walletRecovery.showKey')}</Text>
             </TouchableOpacity>
           )}
         </View>
 
         <View style={styles.card}>
-          <Text style={styles.sectionTitle}>Restore a key on this device</Text>
+          <Text style={styles.sectionTitle}>{t('walletRecovery.restoreTitle')}</Text>
           <Text style={styles.hint}>
-            Paste a private key copied from another device to make this device sign with it instead.
+            {t('walletRecovery.restoreHint')}
           </Text>
           <TextInput
             style={styles.input}
@@ -160,12 +162,12 @@ export default function WalletRecovery() {
             disabled={!importText.trim() || busy}
             activeOpacity={0.85}
           >
-            <Text style={styles.buttonText}>{busy ? 'Restoring…' : 'Restore key on this device'}</Text>
+            <Text style={styles.buttonText}>{busy ? t('walletRecovery.restoring') : t('walletRecovery.restoreButton')}</Text>
           </TouchableOpacity>
         </View>
 
         <TouchableOpacity style={styles.backButton} onPress={() => router.back()}>
-          <Text style={styles.backText}>Back</Text>
+          <Text style={styles.backText}>{t('common.back')}</Text>
         </TouchableOpacity>
       </ScrollView>
     </SafeAreaView>

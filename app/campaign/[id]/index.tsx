@@ -11,10 +11,13 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { useLocalSearchParams, router } from 'expo-router';
 import { useQuery } from '@tanstack/react-query';
 import { Colors } from '../../../constants/colors';
+import { useTranslation } from 'react-i18next';
+import { plural } from '../../../lib/i18n';
 import { fetchCampaign } from '../../../lib/api';
 import { formatUsdc, usdcPercent, shortenAddress, formatTimeLeft } from '../../../lib/format';
 
 export default function CampaignDetail() {
+  const { t } = useTranslation();
   const { id } = useLocalSearchParams<{ id: string }>();
 
   const { data: campaign, isLoading, isError } = useQuery({
@@ -28,7 +31,7 @@ export default function CampaignDetail() {
 
       {/* Back button */}
       <TouchableOpacity style={styles.backButton} onPress={() => router.back()} activeOpacity={0.7}>
-        <Text style={styles.backText}>← Back</Text>
+        <Text style={styles.backText}>{t('common.backArrow')}</Text>
       </TouchableOpacity>
 
       {isLoading && (
@@ -39,9 +42,9 @@ export default function CampaignDetail() {
 
       {isError && (
         <View style={styles.center}>
-          <Text style={styles.errorText}>Could not load campaign.</Text>
+          <Text style={styles.errorText}>{t('campaign.couldNotLoad')}</Text>
           <TouchableOpacity onPress={() => router.back()}>
-            <Text style={styles.linkText}>Go back</Text>
+            <Text style={styles.linkText}>{t('common.goBack')}</Text>
           </TouchableOpacity>
         </View>
       )}
@@ -53,11 +56,11 @@ export default function CampaignDetail() {
           <View style={styles.header}>
             <Text style={styles.name}>{campaign.name}</Text>
             <View style={styles.recipientRow}>
-              <Text style={styles.recipientLabel}>wallet:</Text>
+              <Text style={styles.recipientLabel}>{t('common.walletLower', { address: '' }).trim()}</Text>
               <Text style={styles.recipientAddress}>{shortenAddress(campaign.recipient_address)}</Text>
             </View>
             <View style={styles.recipientRow}>
-              <Text style={styles.recipientLabel}>Beneficiary:</Text>
+              <Text style={styles.recipientLabel}>{t('common.beneficiaryName', { name: '' }).trim()}</Text>
               <Text style={styles.recipientAddress}>{campaign.recipient_name}</Text>
             </View>
           </View>
@@ -69,7 +72,7 @@ export default function CampaignDetail() {
 
           {/* Description card */}
           <View style={styles.card}>
-            <Text style={styles.cardTitle}>About this campaign</Text>
+            <Text style={styles.cardTitle}>{t('campaign.about')}</Text>
             <Text style={styles.description}>{campaign.description}</Text>
           </View>
 
@@ -81,17 +84,17 @@ export default function CampaignDetail() {
               ) : (
                 <View style={styles.videoBox}>
                   <Text style={styles.videoIcon}>🎬</Text>
-                  <Text style={styles.videoLabel}>Video from beneficiary</Text>
+                  <Text style={styles.videoLabel}>{t('common.videoFromBeneficiary')}</Text>
                 </View>
               )}
-              <Text style={styles.mediaCaption}>Shared by the beneficiary</Text>
+              <Text style={styles.mediaCaption}>{t('common.sharedByBeneficiary')}</Text>
             </View>
           )}
 
           {/* Transparency note */}
           <View style={styles.transparencyRow}>
             <Text style={styles.transparencyText}>
-              ● Every donation goes directly on-chain to the recipient. Zero platform fee.
+              {t('campaign.transparency')}
             </Text>
           </View>
 
@@ -101,7 +104,7 @@ export default function CampaignDetail() {
             onPress={() => router.push(`/campaign/${id}/donate`)}
             activeOpacity={0.85}
           >
-            <Text style={styles.donateButtonText}>Donate to this campaign</Text>
+            <Text style={styles.donateButtonText}>{t('campaign.donateButton')}</Text>
           </TouchableOpacity>
 
         </ScrollView>
@@ -111,6 +114,7 @@ export default function CampaignDetail() {
 }
 
 function ProgressSection({ campaign }: { campaign: ReturnType<typeof fetchCampaign> extends Promise<infer T> ? T : never }) {
+  const { t } = useTranslation();
   const percent = usdcPercent(campaign.total_raised_wei, campaign.goal_wei);
   const raised = formatUsdc(campaign.total_raised_wei);
   const goal = formatUsdc(campaign.goal_wei);
@@ -121,11 +125,11 @@ function ProgressSection({ campaign }: { campaign: ReturnType<typeof fetchCampai
       <View style={styles.progressAmounts}>
         <View>
           <Text style={styles.raisedAmount}>{raised}</Text>
-          <Text style={styles.raisedLabel}>raised</Text>
+          <Text style={styles.raisedLabel}>{t('campaign.raised')}</Text>
         </View>
         <View style={styles.progressRight}>
           <Text style={styles.goalAmount}>{goal}</Text>
-          <Text style={styles.goalLabel}>goal</Text>
+          <Text style={styles.goalLabel}>{t('campaign.goal')}</Text>
         </View>
       </View>
 
@@ -133,9 +137,9 @@ function ProgressSection({ campaign }: { campaign: ReturnType<typeof fetchCampai
         <View style={[styles.progressFill, { width: `${percent}%` as any, backgroundColor: barColor }]} />
       </View>
 
-      <Text style={styles.percentText}>{percent}% funded</Text>
+      <Text style={styles.percentText}>{t('common.percentFunded', { percent })}</Text>
       <Text style={styles.percentText}>
-        {[formatTimeLeft(campaign.deadline), `${campaign.donor_count} donor${campaign.donor_count === 1 ? '' : 's'}`]
+        {[formatTimeLeft(campaign.deadline), plural(t, 'common.donors', campaign.donor_count)]
           .filter(Boolean)
           .join(' · ')}
       </Text>

@@ -20,6 +20,8 @@ import { useQuery } from '@tanstack/react-query';
 import { useCallback, useState } from 'react';
 import * as ImagePicker from 'expo-image-picker';
 import { Colors } from '../constants/colors';
+import { useTranslation } from 'react-i18next';
+import { plural } from '../lib/i18n';
 import { LanguageToggle } from '../components/LanguageToggle';
 import { fetchCampaigns, fetchDonations, fetchUser, fetchImpactUpdates, postImpactUpdate, type DonationRecord, type Campaign } from '../lib/api';
 import { formatUsdc, usdcPercent, shortenAddress, formatTimeAgo, formatMonthYear } from '../lib/format';
@@ -59,6 +61,7 @@ export function donationRecordToIncomingRow(d: DonationRecord, campaignName: str
 // ─── Screen ───────────────────────────────────────────────────────────────────
 
 export default function RecipientDashboard() {
+  const { t } = useTranslation();
   const [walletAddress, setWalletAddress] = useState<string | null>(null);
   useFocusEffect(useCallback(() => { getWalletAddress().then(setWalletAddress); }, []));
 
@@ -85,7 +88,7 @@ export default function RecipientDashboard() {
   });
   const incomingDonations: IncomingDonation[] = (incomingDonationsData?.items ?? []).map(d => {
     const campaignName = myCampaigns.find(c => c.on_chain_id === d.on_chain_campaign_id)?.name
-      ?? 'Unknown campaign';
+      ?? t('common.unknownCampaign');
     return donationRecordToIncomingRow(d, campaignName);
   });
 
@@ -138,7 +141,7 @@ export default function RecipientDashboard() {
         setUpdateSent(false);
       }, 1800);
     } catch (err: any) {
-      setPostError(err?.response?.data?.detail ?? 'Could not send update. Please try again.');
+      setPostError(err?.response?.data?.detail ?? t('recipient.postFailed'));
     } finally {
       setPosting(false);
     }
@@ -160,7 +163,7 @@ export default function RecipientDashboard() {
   async function handleCopyAddress() {
     if (!walletAddress) return;
     await Clipboard.setStringAsync(walletAddress);
-    Alert.alert('Address copied', walletAddress);
+    Alert.alert(t('common.addressCopied'), walletAddress);
   }
 
   const visibleCampaigns = myCampaigns.slice(0, 2);
@@ -179,11 +182,11 @@ export default function RecipientDashboard() {
             size={40}
           />
           <View style={{ flexShrink: 1 }}>
-            <Text style={styles.headerName}>{emailLocalPart ?? 'Beneficiary'}</Text>
+            <Text style={styles.headerName}>{emailLocalPart ?? t('recipient.beneficiary')}</Text>
             <TouchableOpacity onPress={handleCopyAddress} disabled={!walletAddress}>
               <Text style={styles.headerRole}>
-                {walletAddress ? `Wallet: ${shortenAddress(walletAddress)}` : '—'}
-                {user ? ` · member since ${formatMonthYear(user.created_at)}` : ''}
+                {walletAddress ? t('common.walletHeader', { address: shortenAddress(walletAddress) }) : '—'}
+                {user ? t('common.memberSince', { date: formatMonthYear(user.created_at) }) : ''}
                 {walletAddress ? '  ⧉' : ''}
               </Text>
             </TouchableOpacity>
@@ -195,25 +198,25 @@ export default function RecipientDashboard() {
 
         {/* Stats row */}
         <View style={styles.statsRow}>
-          <StatCard label="Total received" value={formatUsdc(totalReceivedWei)} sub={`across ${totalReceivedCount} donations`} teal />
-          <StatCard label="Campaigns" value={String(myCampaigns.length)} sub="on Amoy testnet" />
-          <StatCard label="Updates" value={String(myImpactUpdatesData?.total ?? 0)} sub="impact updates" />
+          <StatCard label={t('recipient.totalReceived')} value={formatUsdc(totalReceivedWei)} sub={plural(t, 'recipient.acrossDonations', totalReceivedCount)} teal />
+          <StatCard label={t('recipient.campaigns')} value={String(myCampaigns.length)} sub={t('recipient.onAmoyTestnet')} />
+          <StatCard label={t('recipient.updates')} value={String(myImpactUpdatesData?.total ?? 0)} sub={t('recipient.impactUpdatesSub')} />
         </View>
 
         {/* My campaigns */}
         <SectionCard>
           <View style={styles.sectionHeader}>
-            <Text style={styles.sectionTitle}>My campaigns</Text>
+            <Text style={styles.sectionTitle}>{t('recipient.myCampaigns')}</Text>
             {visibleCampaigns.length > 0 && (
               <TouchableOpacity onPress={() => router.push('/recipient-all-campaigns')} activeOpacity={0.7}>
-                <Text style={styles.seeAllLink}>See all</Text>
+                <Text style={styles.seeAllLink}>{t('common.seeAll')}</Text>
               </TouchableOpacity>
             )}
           </View>
           {isLoading && <ActivityIndicator color={Colors.teal} style={{ paddingVertical: 20 }} />}
-          {isError && <Text style={styles.errorText}>Could not load campaigns.</Text>}
+          {isError && <Text style={styles.errorText}>{t('common.couldNotLoadCampaigns')}</Text>}
           {!isLoading && !isError && visibleCampaigns.length === 0 && (
-            <Text style={styles.emptyText}>No campaigns yet.</Text>
+            <Text style={styles.emptyText}>{t('common.noCampaignsYet')}</Text>
           )}
           {visibleCampaigns.map(c => {
             const percent = usdcPercent(c.total_raised_wei, c.goal_wei);
@@ -225,13 +228,13 @@ export default function RecipientDashboard() {
                 <View style={styles.campaignRowTop}>
                   <Text style={styles.campaignName}>{c.name}</Text>
                   <View style={[styles.statusBadge, { backgroundColor: Colors.successBg }]}>
-                    <Text style={[styles.statusBadgeText, { color: Colors.success }]}>Active</Text>
+                    <Text style={[styles.statusBadgeText, { color: Colors.success }]}>{t('common.active')}</Text>
                   </View>
                 </View>
                 <View style={styles.progressBar}>
                   <View style={[styles.progressFill, { width: `${percent}%` as any, backgroundColor: barColor }]} />
                 </View>
-                <Text style={styles.campaignMeta}>{raised} of {goal} · {percent}% funded</Text>
+                <Text style={styles.campaignMeta}>{t('common.raisedOfGoal', { raised, goal })} · {t('common.percentFunded', { percent })}</Text>
               </View>
             );
           })}
@@ -240,15 +243,15 @@ export default function RecipientDashboard() {
         {/* Incoming donations */}
         <SectionCard>
           <View style={styles.sectionHeader}>
-            <Text style={styles.sectionTitle}>Incoming donations</Text>
+            <Text style={styles.sectionTitle}>{t('recipient.incomingDonations')}</Text>
             {hasMoreDonations && (
               <TouchableOpacity onPress={() => router.push('/recipient-all-donations')} activeOpacity={0.7}>
-                <Text style={styles.seeAllLink}>See all</Text>
+                <Text style={styles.seeAllLink}>{t('common.seeAll')}</Text>
               </TouchableOpacity>
             )}
           </View>
           {visibleDonations.length === 0 && (
-            <Text style={styles.emptyText}>No donations yet.</Text>
+            <Text style={styles.emptyText}>{t('common.noDonationsYet')}</Text>
           )}
           {visibleDonations.map(d => (
             <DonationRow key={d.id} item={d} />
@@ -262,15 +265,15 @@ export default function RecipientDashboard() {
             onPress={() => router.push('/recipient-create-campaign')}
             activeOpacity={0.85}
           >
-            <Text style={styles.actionButtonText}>Create</Text>
+            <Text style={styles.actionButtonText}>{t('recipient.create')}</Text>
           </TouchableOpacity>
           <TouchableOpacity
             style={styles.actionButton}
             onPress={() => {
               if (myCampaigns.length === 0) {
                 Alert.alert(
-                  'No campaigns yet',
-                  'You need to create a campaign before you can post an impact update for it.'
+                  t('recipient.noCampaignsAlertTitle'),
+                  t('recipient.noCampaignsAlertBody')
                 );
                 return;
               }
@@ -278,42 +281,42 @@ export default function RecipientDashboard() {
             }}
             activeOpacity={0.85}
           >
-            <Text style={styles.actionButtonText}>Updates</Text>
+            <Text style={styles.actionButtonText}>{t('recipient.updates')}</Text>
           </TouchableOpacity>
         </View>
 
         {/* Transparency note */}
         <View style={styles.transparencyNote}>
           <Text style={styles.transparencyText}>
-            ● All donations arrive directly to your wallet on Polygon — PANGEA never holds your funds.
+            {t('recipient.transparency')}
           </Text>
         </View>
 
         {/* On-chain data links */}
         <View style={styles.onchainLinks}>
           <TouchableOpacity onPress={() => Linking.openURL(CONTRACT_EVENTS_URL)} activeOpacity={0.7}>
-            <Text style={styles.onchainLinkText}>Campaigns general data ↗</Text>
+            <Text style={styles.onchainLinkText}>{t('recipient.generalDataLink')}</Text>
           </TouchableOpacity>
           <TouchableOpacity onPress={() => Linking.openURL(CONTRACT_READ_URL)} activeOpacity={0.7}>
-            <Text style={styles.onchainLinkText}>Campaign detailed data ↗</Text>
+            <Text style={styles.onchainLinkText}>{t('recipient.detailedDataLink')}</Text>
           </TouchableOpacity>
           <Text style={styles.onchainLinkHint}>
-            For detailed data: open the link, tap "campaigns", enter a campaign's id (e.g. 7), then tap "Query".
+            {t('recipient.detailedDataHint')}
           </Text>
         </View>
 
         {/* Back */}
         <TouchableOpacity style={styles.backButton} onPress={handleBack}>
-          <Text style={styles.backText}>Back</Text>
+          <Text style={styles.backText}>{t('common.back')}</Text>
         </TouchableOpacity>
 
         {/* Wallet recovery */}
         <SectionCard>
           <TouchableOpacity onPress={() => router.push('/wallet-recovery')} style={styles.walletRecoveryLink}>
-            <Text style={styles.walletRecoveryLinkText}>Wallet recovery (advanced)</Text>
+            <Text style={styles.walletRecoveryLinkText}>{t('common.walletRecoveryLink')}</Text>
           </TouchableOpacity>
           <Text style={styles.walletRecoveryHint}>
-            Use this only if you're signing into this same email on a different phone.
+            {t('common.walletRecoveryHint')}
           </Text>
         </SectionCard>
 
@@ -336,19 +339,19 @@ export default function RecipientDashboard() {
                 <View style={styles.sentIcon}>
                   <Text style={styles.sentIconText}>✓</Text>
                 </View>
-                <Text style={styles.sentTitle}>Update sent!</Text>
-                <Text style={styles.sentSub}>Your donors will be notified.</Text>
+                <Text style={styles.sentTitle}>{t('recipient.updateSent')}</Text>
+                <Text style={styles.sentSub}>{t('recipient.donorsNotified')}</Text>
               </View>
             ) : (
               <>
                 <View style={styles.modalHeader}>
-                  <Text style={styles.modalTitle}>Post impact update</Text>
+                  <Text style={styles.modalTitle}>{t('recipient.postImpactUpdate')}</Text>
                   <TouchableOpacity onPress={() => { setUpdateModalVisible(false); resetModal(); }}>
                     <Text style={styles.modalClose}>✕</Text>
                   </TouchableOpacity>
                 </View>
 
-                <Text style={styles.modalLabel}>Campaign</Text>
+                <Text style={styles.modalLabel}>{t('recipient.campaign')}</Text>
                 <ScrollView horizontal showsHorizontalScrollIndicator={false} style={styles.campaignPills}>
                   {myCampaigns.map(c => (
                     <TouchableOpacity
@@ -364,12 +367,12 @@ export default function RecipientDashboard() {
                   ))}
                 </ScrollView>
 
-                <Text style={styles.modalLabel}>Your message</Text>
+                <Text style={styles.modalLabel}>{t('recipient.yourMessage')}</Text>
                 <TextInput
                   style={styles.updateInput}
                   value={updateText}
                   onChangeText={setUpdateText}
-                  placeholder="Tell your donors how the funds are being used..."
+                  placeholder={t('recipient.messagePlaceholder')}
                   placeholderTextColor={Colors.text.muted}
                   multiline
                   numberOfLines={4}
@@ -378,7 +381,7 @@ export default function RecipientDashboard() {
                 />
                 <Text style={styles.charCount}>{updateText.length}/500</Text>
 
-                <Text style={styles.modalLabel}>Photo / video (optional)</Text>
+                <Text style={styles.modalLabel}>{t('recipient.photoVideoOptional')}</Text>
                 {mediaUri ? (
                   <View style={styles.mediaPreview}>
                     {mediaType === 'image' ? (
@@ -386,7 +389,7 @@ export default function RecipientDashboard() {
                     ) : (
                       <View style={styles.videoPreview}>
                         <Text style={styles.videoIcon}>🎬</Text>
-                        <Text style={styles.videoLabel}>Video selected</Text>
+                        <Text style={styles.videoLabel}>{t('common.videoSelected')}</Text>
                       </View>
                     )}
                     <TouchableOpacity
@@ -394,12 +397,12 @@ export default function RecipientDashboard() {
                       style={styles.mediaRemove}
                       activeOpacity={0.7}
                     >
-                      <Text style={styles.mediaRemoveText}>✕ Remove</Text>
+                      <Text style={styles.mediaRemoveText}>{t('common.remove')}</Text>
                     </TouchableOpacity>
                   </View>
                 ) : (
                   <TouchableOpacity style={styles.mediaPickerButton} onPress={handlePickMedia} activeOpacity={0.7}>
-                    <Text style={styles.mediaPickerText}>📎  Upload photo / video</Text>
+                    <Text style={styles.mediaPickerText}>{t('common.uploadPhotoVideo')}</Text>
                   </TouchableOpacity>
                 )}
 
@@ -412,7 +415,7 @@ export default function RecipientDashboard() {
                   disabled={!updateText.trim() || !selectedCampaign || posting}
                 >
                   <Text style={styles.sendButtonText}>
-                    {posting ? 'Sending…' : 'Send update to donors'}
+                    {posting ? t('recipient.sending') : t('recipient.sendUpdate')}
                   </Text>
                 </TouchableOpacity>
               </>

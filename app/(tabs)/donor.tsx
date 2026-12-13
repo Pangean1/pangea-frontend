@@ -13,6 +13,8 @@ import { router, useFocusEffect } from 'expo-router';
 import { useQuery } from '@tanstack/react-query';
 import { useCallback, useState } from 'react';
 import { Colors } from '../../constants/colors';
+import { useTranslation } from 'react-i18next';
+import { plural } from '../../lib/i18n';
 import { LanguageToggle } from '../../components/LanguageToggle';
 import { fetchCampaigns, fetchDonations, fetchImpactUpdates, fetchUser } from '../../lib/api';
 import { formatUsdc, formatTimeAgo, formatMonthYear, shortenAddress } from '../../lib/format';
@@ -28,9 +30,11 @@ import {
 
 // ─── Screen ───────────────────────────────────────────────────────────────────
 
-const TRACKER_STEPS = ['Initiated', 'On-chain', 'Arriving', 'Notified', 'Impact\nconfirmed'];
+// Translation keys for the 5 tracker steps.
+const TRACKER_STEPS = ['donor.trackerInitiated', 'donor.trackerOnChain', 'donor.trackerArriving', 'donor.trackerNotified', 'donor.trackerImpactConfirmed'];
 
 export default function DonorDashboard() {
+  const { t } = useTranslation();
   const [walletAddress, setWalletAddress] = useState<string | null>(null);
   // Re-resolve on every focus, not just mount — otherwise switching to a
   // different signed-in account and returning to this tab keeps showing
@@ -71,7 +75,7 @@ export default function DonorDashboard() {
   );
   const myDonationRows = (myDonationsData?.items ?? []).map(d => {
     const campaignName = allCampaigns?.find(c => c.on_chain_id === d.on_chain_campaign_id)?.name
-      ?? 'Unknown campaign';
+      ?? t('common.unknownCampaign');
     return donationRecordToRow(d, campaignName);
   });
 
@@ -87,7 +91,7 @@ export default function DonorDashboard() {
   });
   const impactUpdateCards = (impactUpdatesData?.items ?? []).map(u => {
     const campaignName = allCampaigns?.find(c => c.id === u.campaign_id)?.name
-      ?? 'Unknown campaign';
+      ?? t('common.unknownCampaign');
     return impactUpdateRecordToCard(u, campaignName);
   });
 
@@ -106,7 +110,7 @@ export default function DonorDashboard() {
   async function handleCopyAddress() {
     if (!walletAddress) return;
     await Clipboard.setStringAsync(walletAddress);
-    Alert.alert('Address copied', walletAddress);
+    Alert.alert(t('common.addressCopied'), walletAddress);
   }
 
   return (
@@ -121,12 +125,12 @@ export default function DonorDashboard() {
             size={40}
           />
           <View style={{ flexShrink: 1 }}>
-            <Text style={styles.headerRole}>{emailLocalPart ?? 'Donor dashboard'}</Text>
+            <Text style={styles.headerRole}>{emailLocalPart ?? t('donor.dashboard')}</Text>
             {walletAddress ? (
               <TouchableOpacity onPress={handleCopyAddress}>
                 <Text style={styles.walletAddress}>
-                  Wallet: {shortenAddress(walletAddress)}
-                  {user ? ` · member since ${formatMonthYear(user.created_at)}` : ''}
+                  {t('common.walletHeader', { address: shortenAddress(walletAddress) })}
+                  {user ? t('common.memberSince', { date: formatMonthYear(user.created_at) }) : ''}
                   {'  ⧉'}
                 </Text>
               </TouchableOpacity>
@@ -140,25 +144,25 @@ export default function DonorDashboard() {
         {/* Stats row */}
         <View style={styles.statsRow}>
           <StatCard
-            label="Total donated"
+            label={t('donor.totalDonated')}
             value={formatUsdc(totalDonatedWei)}
-            sub={`across ${donationCount} donation${donationCount === 1 ? '' : 's'}`}
+            sub={plural(t, 'donor.acrossDonations', donationCount)}
           />
-          <StatCard label="Impact updates" value={String(impactUpdatesData?.total ?? 0)} sub="from beneficiaries" />
+          <StatCard label={t('donor.impactUpdates')} value={String(impactUpdatesData?.total ?? 0)} sub={t('donor.fromBeneficiaries')} />
         </View>
 
         {/* Latest donation tracker */}
         <SectionCard>
-          <Text style={[styles.sectionTitle, { marginBottom: 6 }]}>Latest donation — path of the donation</Text>
+          <Text style={[styles.sectionTitle, { marginBottom: 6 }]}>{t('donor.latestDonationTitle')}</Text>
           {latestDonation ? (
             <>
               <Text style={styles.trackerSub}>
-                {formatUsdc(latestDonation.amount_wei)} USDC → {latestDonationCampaign?.name ?? 'Unknown campaign'} · {formatTimeAgo(latestDonation.block_timestamp)}
+                {formatUsdc(latestDonation.amount_wei)} USDC → {latestDonationCampaign?.name ?? t('common.unknownCampaign')} · {formatTimeAgo(latestDonation.block_timestamp)}
               </Text>
               <TrackerBar currentStep={latestDonationConfirmed ? 5 : 3} />
             </>
           ) : (
-            <Text style={styles.trackerSub}>No donations yet — make your first donation to see it tracked here.</Text>
+            <Text style={styles.trackerSub}>{t('donor.noDonationsTracker')}</Text>
           )}
         </SectionCard>
 
@@ -168,13 +172,13 @@ export default function DonorDashboard() {
           {/* My donations */}
           <SectionCard style={styles.halfCard}>
             <View style={styles.sectionHeader}>
-              <Text style={styles.sectionTitle}>My donations</Text>
+              <Text style={styles.sectionTitle}>{t('donor.myDonations')}</Text>
               <TouchableOpacity onPress={() => router.push('/(tabs)/all-donations')}>
-                <Text style={styles.linkText}>See all</Text>
+                <Text style={styles.linkText}>{t('common.seeAll')}</Text>
               </TouchableOpacity>
             </View>
             {myDonationRows.length === 0 && (
-              <Text style={styles.emptyText}>No donations yet.</Text>
+              <Text style={styles.emptyText}>{t('common.noDonationsYet')}</Text>
             )}
             {myDonationRows.slice(0, 2).map(d => (
               <DonationRow key={d.id} item={d} />
@@ -184,13 +188,13 @@ export default function DonorDashboard() {
           {/* Impact updates */}
           <SectionCard style={styles.halfCard}>
             <View style={styles.sectionHeader}>
-              <Text style={styles.sectionTitle}>Impact updates from beneficiaries</Text>
+              <Text style={styles.sectionTitle}>{t('donor.impactUpdatesFromBeneficiaries')}</Text>
               <TouchableOpacity onPress={() => router.push('/(tabs)/all-impact-updates')}>
-                <Text style={styles.linkText}>See all</Text>
+                <Text style={styles.linkText}>{t('common.seeAll')}</Text>
               </TouchableOpacity>
             </View>
             {impactUpdateCards.length === 0 && (
-              <Text style={styles.emptyText}>No impact updates yet.</Text>
+              <Text style={styles.emptyText}>{t('common.noImpactUpdatesYet')}</Text>
             )}
             {impactUpdateCards.slice(0, 2).map(u => (
               <ImpactUpdateCard key={u.id} item={u} />
@@ -202,16 +206,16 @@ export default function DonorDashboard() {
         {/* Discover campaigns */}
         <SectionCard>
           <View style={styles.sectionHeader}>
-            <Text style={styles.sectionTitle}>Discover campaigns</Text>
+            <Text style={styles.sectionTitle}>{t('donor.discoverCampaigns')}</Text>
             <TouchableOpacity onPress={() => router.push('/(tabs)/all-campaigns')}>
-              <Text style={styles.linkText}>See all</Text>
+              <Text style={styles.linkText}>{t('common.seeAll')}</Text>
             </TouchableOpacity>
           </View>
           {campaignsLoading && (
             <ActivityIndicator color={Colors.teal} style={{ paddingVertical: 24 }} />
           )}
           {campaignsError && (
-            <Text style={styles.errorText}>Could not load campaigns. Check connection.</Text>
+            <Text style={styles.errorText}>{t('common.couldNotLoadCampaignsCheck')}</Text>
           )}
           {campaigns?.slice(0, 2).map(c => (
             <CampaignRow key={c.id} item={c} />
@@ -220,16 +224,16 @@ export default function DonorDashboard() {
 
         {/* Back */}
         <TouchableOpacity style={styles.backButton} onPress={handleBack}>
-          <Text style={styles.backText}>Back</Text>
+          <Text style={styles.backText}>{t('common.back')}</Text>
         </TouchableOpacity>
 
         {/* Wallet recovery */}
         <SectionCard>
           <TouchableOpacity onPress={() => router.push('/wallet-recovery')} style={styles.walletRecoveryLink}>
-            <Text style={styles.walletRecoveryLinkText}>Wallet recovery (advanced)</Text>
+            <Text style={styles.walletRecoveryLinkText}>{t('common.walletRecoveryLink')}</Text>
           </TouchableOpacity>
           <Text style={styles.walletRecoveryHint}>
-            Use this only if you're signing into this same email on a different phone.
+            {t('common.walletRecoveryHint')}
           </Text>
         </SectionCard>
 
@@ -255,6 +259,7 @@ function SectionCard({ children, style }: { children: React.ReactNode; style?: o
 }
 
 function TrackerBar({ currentStep }: { currentStep: number }) {
+  const { t } = useTranslation();
   return (
     <View style={styles.trackerRow}>
       {TRACKER_STEPS.map((step, i) => {
@@ -275,7 +280,7 @@ function TrackerBar({ currentStep }: { currentStep: number }) {
               <View style={[styles.trackerLine, done && styles.trackerLineDone]} />
             )}
             <Text style={[styles.trackerLabel, (done || active) && styles.trackerLabelActive]}>
-              {step}
+              {t(step)}
             </Text>
           </View>
         );

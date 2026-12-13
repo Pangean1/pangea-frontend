@@ -50,3 +50,14 @@ export async function setLanguage(lng: Language): Promise<void> {
 }
 
 export default i18n;
+
+// Singular/plural without Intl.PluralRules (not guaranteed on Android's JS
+// engine). English and Spanish share the rule: exactly 1 is singular.
+// plural(t, 'common.donors', 3) -> t('common.donorsOther', { count: 3 })
+export function plural(
+  t: (key: string, opts?: Record<string, unknown>) => string,
+  baseKey: string,
+  count: number,
+): string {
+  return t(`${baseKey}${count === 1 ? 'One' : 'Other'}`, { count });
+}
