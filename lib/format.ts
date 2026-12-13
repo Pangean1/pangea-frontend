@@ -1,3 +1,7 @@
+import i18n, { plural } from './i18n';
+
+const tr = (key: string, opts?: Record<string, unknown>) => i18n.t(key, opts);
+
 // USDC has 6 decimals — 1_000_000 wei = $1.00 USDC
 export function formatUsdc(weiStr: string): string {
   const dollars = Math.floor(parseInt(weiStr, 10) / 1_000_000);
@@ -20,8 +24,20 @@ export function shortenAddress(addr: string): string {
   return `${addr.slice(0, 6)}…${addr.slice(-4)}`;
 }
 
+function monthShort(d: Date): string {
+  return i18n.t('time.monthsShort').split(',')[d.getMonth()];
+}
+
+// "Dec 2026" / "dic 2026"
 export function formatMonthYear(isoDate: string): string {
-  return new Date(isoDate).toLocaleDateString('en-US', { month: 'short', year: 'numeric' });
+  const d = new Date(isoDate);
+  return i18n.t('time.monthYear', { month: monthShort(d), year: d.getFullYear() });
+}
+
+// "Dec 13, 2026" / "13 dic 2026"
+export function formatDate(isoDate: string): string {
+  const d = new Date(isoDate);
+  return i18n.t('time.fullDate', { month: monthShort(d), day: d.getDate(), year: d.getFullYear() });
 }
 
 // Used on campaign cards (Changes1.txt items 1f/1g) to show how long until a
@@ -31,25 +47,24 @@ export function formatMonthYear(isoDate: string): string {
 export function formatTimeLeft(deadline: string | null): string | null {
   if (!deadline) return null;
   const diffMs = new Date(deadline).getTime() - Date.now();
-  if (diffMs <= 0) return 'Deadline passed';
+  if (diffMs <= 0) return i18n.t('time.deadlinePassed');
   const days = Math.ceil(diffMs / 86_400_000);
-  if (days === 1) return '1 day left';
-  if (days < 30) return `${days} days left`;
+  if (days < 30) return plural(tr, 'time.daysLeft', days);
   const months = Math.round(days / 30.44);
-  if (months < 12) return `${months} month${months === 1 ? '' : 's'} left`;
+  if (months < 12) return plural(tr, 'time.monthsLeft', months);
   const years = Math.round(days / 365.25);
-  return `${years} year${years === 1 ? '' : 's'} left`;
+  return plural(tr, 'time.yearsLeft', years);
 }
 
 export function formatTimeAgo(isoDate: string): string {
   const diffMs = Date.now() - new Date(isoDate).getTime();
   const minutes = Math.floor(diffMs / 60_000);
-  if (minutes < 1) return 'Just now';
-  if (minutes < 60) return `${minutes} min ago`;
+  if (minutes < 1) return i18n.t('time.justNow');
+  if (minutes < 60) return i18n.t('time.minutesAgo', { count: minutes });
   const hours = Math.floor(minutes / 60);
-  if (hours < 24) return `${hours}h ago`;
+  if (hours < 24) return i18n.t('time.hoursAgo', { count: hours });
   const days = Math.floor(hours / 24);
-  if (days < 7) return `${days} day${days === 1 ? '' : 's'} ago`;
+  if (days < 7) return plural(tr, 'time.daysAgo', days);
   const weeks = Math.floor(days / 7);
-  return `${weeks} week${weeks === 1 ? '' : 's'} ago`;
+  return plural(tr, 'time.weeksAgo', weeks);
 }

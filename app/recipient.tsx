@@ -21,6 +21,7 @@ import { useCallback, useState } from 'react';
 import * as ImagePicker from 'expo-image-picker';
 import { Colors } from '../constants/colors';
 import { useTranslation } from 'react-i18next';
+import { errorText, type ScreenError } from '../lib/errors';
 import { plural } from '../lib/i18n';
 import { LanguageToggle } from '../components/LanguageToggle';
 import { fetchCampaigns, fetchDonations, fetchUser, fetchImpactUpdates, postImpactUpdate, type DonationRecord, type Campaign } from '../lib/api';
@@ -97,7 +98,7 @@ export default function RecipientDashboard() {
   const [selectedCampaign, setSelectedCampaign] = useState('');
   const [updateSent, setUpdateSent] = useState(false);
   const [posting, setPosting] = useState(false);
-  const [postError, setPostError] = useState<string | null>(null);
+  const [postError, setPostError] = useState<ScreenError | null>(null);
   const [mediaUri, setMediaUri] = useState<string | null>(null);
   const [mediaType, setMediaType] = useState<'image' | 'video' | null>(null);
 
@@ -141,7 +142,7 @@ export default function RecipientDashboard() {
         setUpdateSent(false);
       }, 1800);
     } catch (err: any) {
-      setPostError(err?.response?.data?.detail ?? t('recipient.postFailed'));
+      setPostError({ raw: err?.response?.data?.detail ?? err?.message, key: 'recipient.postFailed' });
     } finally {
       setPosting(false);
     }
@@ -406,7 +407,7 @@ export default function RecipientDashboard() {
                   </TouchableOpacity>
                 )}
 
-                {postError && <Text style={styles.postErrorText}>{postError}</Text>}
+                {postError && <Text style={styles.postErrorText}>{errorText(postError)}</Text>}
 
                 <TouchableOpacity
                   style={[styles.sendButton, (!updateText.trim() || !selectedCampaign || posting) && styles.sendButtonDisabled]}

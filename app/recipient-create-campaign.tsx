@@ -16,6 +16,7 @@ import * as ImagePicker from 'expo-image-picker';
 import { useState } from 'react';
 import { Colors } from '../constants/colors';
 import { useTranslation } from 'react-i18next';
+import { errorText, type ScreenError } from '../lib/errors';
 import { createCampaign } from '../lib/api';
 import { queryClient } from '../lib/queryClient';
 
@@ -30,7 +31,7 @@ export default function CreateCampaign() {
   const [formMediaType, setFormMediaType] = useState<'image' | 'video' | null>(null);
   const [successBanner, setSuccessBanner] = useState(false);
   const [submitting, setSubmitting] = useState(false);
-  const [submitError, setSubmitError] = useState<string | null>(null);
+  const [submitError, setSubmitError] = useState<ScreenError | null>(null);
 
   const deadlineValid = deadline.trim().length === 0 || !isNaN(Date.parse(deadline.trim()));
 
@@ -75,7 +76,7 @@ export default function CreateCampaign() {
       queryClient.invalidateQueries({ queryKey: ['campaigns'] });
       setSuccessBanner(true);
     } catch (e: any) {
-      setSubmitError(e?.response?.data?.detail ?? e?.message ?? t('common.somethingWentWrong'));
+      setSubmitError({ raw: e?.response?.data?.detail ?? e?.message, key: 'common.somethingWentWrong' });
     } finally {
       setSubmitting(false);
     }
@@ -109,7 +110,7 @@ export default function CreateCampaign() {
           {/* ── Error banner ──────────────────────────────────────────────── */}
           {submitError && (
             <View style={styles.errorBanner}>
-              <Text style={styles.errorBannerText}>{submitError}</Text>
+              <Text style={styles.errorBannerText}>{errorText(submitError)}</Text>
             </View>
           )}
 

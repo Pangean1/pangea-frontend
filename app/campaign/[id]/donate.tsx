@@ -17,13 +17,17 @@ import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useState } from 'react';
 import { Colors } from '../../../constants/colors';
 import { useTranslation } from 'react-i18next';
+import { translateError } from '../../../lib/errors';
 import { fetchCampaign } from '../../../lib/api';
 import { shortenAddress } from '../../../lib/format';
 import { executeDonation, getExplorerUrl, type DonationStatus } from '../../../lib/blockchain';
 
 type Step = 'enter' | 'confirm' | 'success';
 
-const PRESET_AMOUNTS = ['10', '25', '50', '100'];
+// First preset is $5 because the testnet faucet tops every new wallet up to
+// exactly 5 USDC (backend/app/routes/faucet.py, _FUND_TARGET_USDC) — a $10
+// first button always failed with "insufficient balance" for new users.
+const PRESET_AMOUNTS = ['5', '25', '50', '100'];
 
 // Translation keys for each on-chain step shown while the donation is sent.
 const STATUS_LABELS: Record<DonationStatus, string> = {
@@ -44,7 +48,9 @@ export default function DonateScreen() {
   const [amount, setAmount] = useState('');
   const [txHash, setTxHash] = useState<string>('');
   const [txStatus, setTxStatus] = useState<DonationStatus | null>(null);
-  const [txError, setTxError] = useState<string>('');
+  // Raw error text from the failed donation ('' = failed with no message, null = no error).
+  // Turned into words while rendering (txErrorText) so it follows the EN/ES switch.
+  const [txError, setTxError] = useState<string | null>(null);
 
   const { data: campaign } = useQuery({
     queryKey: ['campaign', id],
@@ -57,7 +63,7 @@ export default function DonateScreen() {
 
   const handleConfirm = async () => {
     if (!campaign) return;
-    setTxError('');
+    setTxError(null);
     setTxStatus('checking');
 
     try {
@@ -77,20 +83,22 @@ export default function DonateScreen() {
       queryClient.invalidateQueries({ queryKey: ['donations'] });
     } catch (e: any) {
       setTxStatus(null);
-      const msg: string = e?.message ?? '';
-      if (msg.includes('insufficient') || msg.includes('balance') || msg.includes('Insufficient')) {
-        setTxError(t('donate.errorInsufficient'));
-      } else if (msg.includes('user rejected') || msg.includes('denied')) {
-        setTxError(t('donate.errorCancelled'));
-      } else if (msg.includes('Timed out')) {
-        setTxError(t('donate.errorTimeout'));
-      } else if (msg) {
-        setTxError(t('donate.errorFailed', { message: msg }));
-      } else {
-        setTxError(t('donate.errorFailedGeneric'));
-      }
+      setTxError(e?.message ?? '');
     }
   };
+
+  function txErrorText(msg: string): string {
+    if (msg.includes('insufficient') || msg.includes('balance') || msg.includes('Insufficient')) {
+      return t('donate.errorInsufficient');
+    }
+    if (msg.includes('user rejected') || msg.includes('denied')) return t('donate.errorCancelled');
+    if (msg.includes('Timed out')) return t('donate.errorTimeout');
+    if (!msg) return t('donate.errorFailedGeneric');
+    // English: "Transaction failed: <raw text>" as before. Spanish: known
+    // messages translated, anything else a general Spanish message.
+    const friendly = translateError(msg, 'donate.errorFailedGeneric');
+    return friendly === msg ? t('donate.errorFailed', { message: msg }) : friendly;
+  }
 
   if (step === 'success') {
     return (
@@ -136,9 +144,9 @@ export default function DonateScreen() {
             </Text>
           </View>
 
-          {txError ? (
+          {txError !== null ? (
             <View style={styles.errorBox}>
-              <Text style={styles.errorText}>{txError}</Text>
+              <Text style={styles.errorText}>{txErrorText(txError)}</Text>
             </View>
           ) : null}
 
